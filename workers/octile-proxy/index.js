@@ -254,67 +254,36 @@ async function handleScoreSubmit(request, env, ctx) {
     return errorResponse(ctx, 400, "invalid JSON");
   }
 
-  // Use browser_uuid from body for Android/iOS (file:// can't send cookies)
-  // If no cookie, use body UUID; if new user, generate one
-  if (!ctx.cookieUUID && body.browser_uuid) {
-    ctx.cookieUUID = body.browser_uuid;
-    ctx.isNewCookie = false; // Prevent sending header back
-  } else if (!ctx.cookieUUID) {
-    ctx.cookieUUID = crypto.randomUUID();
-    ctx.isNewCookie = true;
-  }
+  // Transform legacy Octile payload to unified format
+  const unifiedBody = {
+    game_id: "octile",
+    browser_uuid: body.browser_uuid || crypto.randomUUID(),
+    submission_id: body.submission_id || crypto.randomUUID(),
+    score_value: body.resolve_time,
+    time_seconds: body.resolve_time,
+    platform: body.platform || "web",
+    ota_version: body.ota_version_code || null,
+    game_data: {
+      puzzle_number: body.puzzle_number,
+      solution: body.solution,
+      moves: body.moves,
+      resolve_time: body.resolve_time,
+      elo_before: body.elo_before,
+      elo_after: body.elo_after,
+      elo_change: body.elo_change,
+    },
+    client_timestamp: body.timestamp_utc || new Date().toISOString(),
+  };
 
-  const clientIP = request.headers.get("CF-Connecting-IP") || "unknown";
-
-  // --- Layer 1: Turnstile verification ---
-  // Verify token when present; skip when absent (Android/iOS WebView can't load Turnstile)
-  const token = body.cf_turnstile_token;
-  if (token && env.CF_TURNSTILE_SECRET) {
-    const ok = await verifyTurnstile(token, env.CF_TURNSTILE_SECRET, clientIP);
-    if (!ok) {
-      return errorResponse(ctx, 403, "turnstile verification failed");
-    }
-  }
-
-  // --- Layer 2: IP rate limiting via KV (DISABLED - let backend handle game integrity) ---
-  // Removed IP-level rate limiting to avoid blocking fast legitimate players.
-  // Backend now flags suspicious patterns without rejecting requests (200 OK with flagged=true)
-  // if (env.RATE_LIMIT) {
-  //   const limited = await checkIPRateLimit(env.RATE_LIMIT, clientIP);
-  //   if (limited) {
-  //     return errorResponse(ctx, 429, "too many requests from this IP");
-  //   }
-  // }
-
-  // --- Layer 3: HMAC signing ---
-  if (!env.WORKER_HMAC_SECRET) {
-    return errorResponse(ctx, 500, "server misconfigured");
-  }
-
-  // Remove turnstile token from payload (backend doesn't need it)
-  delete body.cf_turnstile_token;
-
-  const timestamp = Math.floor(Date.now() / 1000).toString();
-  const payload = JSON.stringify(body);
-  const signature = await hmacSign(payload + timestamp, env.WORKER_HMAC_SECRET);
-
-  // Forward to backend
-  const backendURL = (env.BACKEND_ORIGIN || "https://m.taleon.work.gd") + "/octile/score";
-  const headers = buildForwardHeaders(request, ctx, { json: true, includeAuth: true });
-  headers["X-Worker-Signature"] = signature;
-  headers["X-Worker-Timestamp"] = timestamp;
-
-  const backendResp = await fetch(backendURL, {
+  // Create a new request with unified format
+  const unifiedRequest = new Request(request.url, {
     method: "POST",
-    headers,
-    body: payload,
+    headers: request.headers,
+    body: JSON.stringify(unifiedBody),
   });
 
-  const respBody = await backendResp.text();
-  return withCookieUUID(ctx, corsResponse(ctx, new Response(respBody, {
-    status: backendResp.status,
-    headers: { "Content-Type": "application/json" },
-  })));
+  // Forward to unified handler (bypasses Turnstile, uses HMAC only)
+  return handleUnifiedScoreSubmit(unifiedRequest, env, ctx);
 }
 
 // ---------------------------------------------------------------------------
