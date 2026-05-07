@@ -15,6 +15,13 @@ window.fetch = function(url, opts) {
     opts.headers.set('X-App-Version', String(APP_VERSION_CODE));
     // Send cookies cross-origin so Worker can set/read octile_uid HttpOnly cookie
     if (!opts.credentials) opts.credentials = 'include';
+    // Android file:// fallback: append ?uuid= query param (cookies don't work on file://)
+    if (window.location.protocol === 'file:' && typeof getBrowserUUID === 'function') {
+      var uuid = getBrowserUUID();
+      if (uuid && url.indexOf('?uuid=') === -1) {
+        url += (url.indexOf('?') === -1 ? '?' : '&') + 'uuid=' + encodeURIComponent(uuid);
+      }
+    }
     // Capture cookie UUID from response header (for local display use)
     return _origFetch.call(this, url, opts).then(function(resp) {
       if (typeof _captureCookieUUID === 'function') _captureCookieUUID(resp);

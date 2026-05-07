@@ -1,0 +1,10 @@
+R_DEF: Internal format may change without notice
+local
+color accent
+color background
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+string default_web_client_id
+string worker_url
+style Theme.Octile

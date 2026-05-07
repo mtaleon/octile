@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#f1c40f</color>
+    <color name="background">#1a1a2e</color>
+    <string name="app_name">Octile</string>
+    <string name="default_web_client_id">
+        142994019405-cpsif8dmdb31thmq5q30mj4elune7nv8.apps.googleusercontent.com</string>
+    <string name="worker_url">https://octile.owen-ouyang.workers.dev</string>
+    <style name="Theme.Octile" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1a1a2e</item>
+        <item name="android:statusBarColor">#1a1a2e</item>
+        <item name="android:navigationBarColor">#1a1a2e</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

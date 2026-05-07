@@ -42,9 +42,9 @@ export default {
     const existingUUID = getCookieUUID(request);
     // Fallback for Android/iOS file:// protocol: extract UUID from query string
     const queryUUID = url.searchParams.get("uuid");
-    // Don't generate UUID here for POST (will read from body in handler)
-    // Only generate for GET endpoints that need it (e.g. /scoreboard)
-    const needsUUID = url.pathname === "/scoreboard" && !existingUUID && !queryUUID;
+    // Generate UUID for all requests if not present (needed for X-Player-UUID header)
+    // Previously only generated for /scoreboard, which caused 400 errors on first score submission
+    const needsUUID = !existingUUID && !queryUUID;
     const cookieUUID = existingUUID || queryUUID || (needsUUID ? crypto.randomUUID() : null);
     const isNewCookie = needsUUID;
     const isAllowedOrigin = corsOrigin !== "*";

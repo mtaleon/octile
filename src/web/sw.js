@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'octile-v98';
+const CACHE_NAME = 'octile-v99';
 
 const STATIC_ASSETS = [
     './',
