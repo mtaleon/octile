@@ -36,6 +36,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Debug endpoint to verify request.cf is populated
+    if (url.pathname === "/whereami") {
+      return Response.json({ cf: request.cf || null });
+    }
+
     // --- Per-request context (no module-level mutable state) ---
     const reqOrigin = request.headers.get("Origin");
     const corsOrigin = (reqOrigin && ALLOWED_ORIGINS.some(o => reqOrigin === o)) ? reqOrigin : "*";
