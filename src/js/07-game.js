@@ -967,8 +967,9 @@ function checkWin() {
 
   // Daily challenge: write done key, update streak, show special reward modal
   if (_isDailyChallenge) {
+    var dailySlot = getDailyChallengeSlot(_dailyDate, _dailyChallengeLevel);
     localStorage.setItem(_dcDoneKey(_dailyDate, _dailyChallengeLevel), JSON.stringify({
-      time: elapsed, grade: grade, puzzle: currentPuzzleNumber, v: 2
+      time: elapsed, grade: grade, puzzle: currentPuzzleNumber, slot: dailySlot, v: 2
     }));
     updateDailyChallengeStreak(_dailyDate);
     // First-time daily completion: hint about leaderboard
