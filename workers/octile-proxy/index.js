@@ -89,7 +89,10 @@ export default {
     const isNewCookie = !existingUUID && cookieUUID !== null;
     const isAllowedOrigin = corsOrigin !== "*";
 
-    const ctx = { corsOrigin, cookieUUID, isNewCookie, isAllowedOrigin, uuidSource };
+    // Save request.cf to ctx so it survives Request reconstruction (e.g., legacy /score transform)
+    const cf = request.cf || {};
+
+    const ctx = { corsOrigin, cookieUUID, isNewCookie, isAllowedOrigin, uuidSource, cf };
 
     // CORS preflight
     if (request.method === "OPTIONS") {
@@ -352,8 +355,8 @@ async function handleUnifiedScoreSubmit(request, env, ctx, forceGameId = null) {
   // Generate correlation ID for request tracing (or reuse client-provided one)
   const requestId = request.headers.get("X-Request-ID") || crypto.randomUUID();
 
-  // Extract Cloudflare geo data from request.cf
-  const cf = request.cf || {};
+  // Extract Cloudflare geo data from ctx.cf (survives Request reconstruction)
+  const cf = ctx.cf || {};
   const geoData = {
     country: cf.country || null,       // ISO 3166-1 alpha-2 (e.g., 'US', 'CN')
     region: cf.region || null,         // Region/state (e.g., 'California', 'Beijing')
