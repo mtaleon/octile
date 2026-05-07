@@ -42,11 +42,29 @@ export default {
     const existingUUID = getCookieUUID(request);
     // Fallback for Android/iOS file:// protocol: extract UUID from query string
     const queryUUID = url.searchParams.get("uuid");
-    // Generate UUID for all requests if not present (needed for X-Player-UUID header)
-    // Previously only generated for /scoreboard, which caused 400 errors on first score submission
-    const needsUUID = !existingUUID && !queryUUID;
-    const cookieUUID = existingUUID || queryUUID || (needsUUID ? crypto.randomUUID() : null);
-    const isNewCookie = needsUUID;
+
+    // Legacy fallback: read body UUID for old Android clients (only for /score endpoint)
+    // This preserves identity continuity for old APKs that don't send ?uuid or cookie
+    let bodyUUID = null;
+    if (request.method === "POST" && url.pathname === "/score" && !existingUUID && !queryUUID) {
+      try {
+        const body = await request.clone().json();
+        const candidateUUID = body.browser_uuid;
+        // Validate UUID format (36 chars, standard UUID v4 pattern)
+        if (candidateUUID && isValidUUID(candidateUUID)) {
+          bodyUUID = candidateUUID;
+        }
+      } catch {
+        // Invalid JSON or missing field - ignore and generate new UUID
+      }
+    }
+
+    // Priority: cookie > query > body (legacy) > generate new
+    const needsUUID = !existingUUID && !queryUUID && !bodyUUID;
+    const cookieUUID = existingUUID || queryUUID || bodyUUID || (needsUUID ? crypto.randomUUID() : null);
+    // isNewCookie = true if we didn't have a cookie before (includes body UUID case for migration)
+    // This allows old Android clients to get a cookie set, enabling natural migration
+    const isNewCookie = !existingUUID && cookieUUID !== null;
     const isAllowedOrigin = corsOrigin !== "*";
 
     const ctx = { corsOrigin, cookieUUID, isNewCookie, isAllowedOrigin };
@@ -501,6 +519,13 @@ function corsResponse(ctx, response) {
 // ---------------------------------------------------------------------------
 // Cookie UUID helpers
 // ---------------------------------------------------------------------------
+
+function isValidUUID(uuid) {
+  // Validate UUID v4 format: 8-4-4-4-12 hex chars with hyphens
+  // Example: 550e8400-e29b-41d4-a716-446655440000
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return typeof uuid === 'string' && uuid.length === 36 && uuidRegex.test(uuid);
+}
 
 function getCookieUUID(request) {
   const cookieHeader = request.headers.get("Cookie") || "";
