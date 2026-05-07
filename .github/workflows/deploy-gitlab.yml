@@ -47,11 +47,3 @@ jobs:
           git add -A
           git commit -m "Deploy from GitHub $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           git push --force "https://github-actions-deploy:${GITLAB_TOKEN}@${GITLAB_REPO}" HEAD:main
-
-      - name: Deploy to GitHub Pages (gh-pages branch)
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          personal_token: ${{ secrets.GH_PAGES_TOKEN }}
-          publish_dir: ./dist/web
-          publish_branch: gh-pages
-          force_orphan: true
