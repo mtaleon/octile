@@ -60,14 +60,31 @@ export default {
     }
 
     // Priority: cookie > query > body (legacy) > generate new
+    // Consolidate UUID selection and source determination in one place
     const needsUUID = !existingUUID && !queryUUID && !bodyUUID;
-    const cookieUUID = existingUUID || queryUUID || bodyUUID || (needsUUID ? crypto.randomUUID() : null);
+    let cookieUUID;
+    let uuidSource;
+
+    if (existingUUID) {
+      cookieUUID = existingUUID;
+      uuidSource = "cookie";
+    } else if (queryUUID) {
+      cookieUUID = queryUUID;
+      uuidSource = "query";
+    } else if (bodyUUID) {
+      cookieUUID = bodyUUID;
+      uuidSource = "body";
+    } else {
+      cookieUUID = crypto.randomUUID();
+      uuidSource = "generated";
+    }
+
     // isNewCookie = true if we didn't have a cookie before (includes body UUID case for migration)
     // This allows old Android clients to get a cookie set, enabling natural migration
     const isNewCookie = !existingUUID && cookieUUID !== null;
     const isAllowedOrigin = corsOrigin !== "*";
 
-    const ctx = { corsOrigin, cookieUUID, isNewCookie, isAllowedOrigin };
+    const ctx = { corsOrigin, cookieUUID, isNewCookie, isAllowedOrigin, uuidSource };
 
     // CORS preflight
     if (request.method === "OPTIONS") {
@@ -330,6 +347,19 @@ async function handleUnifiedScoreSubmit(request, env, ctx, forceGameId = null) {
   // Generate correlation ID for request tracing (or reuse client-provided one)
   const requestId = request.headers.get("X-Request-ID") || crypto.randomUUID();
 
+  // Extract Cloudflare geo data from request.cf
+  const cf = request.cf || {};
+  const geoData = {
+    country: cf.country || null,       // ISO 3166-1 alpha-2 (e.g., 'US', 'CN')
+    region: cf.region || null,         // Region/state (e.g., 'California', 'Beijing')
+    city: cf.city || null,             // City name (e.g., 'San Francisco')
+    colo: cf.colo || null,             // Cloudflare colo code (e.g., 'SJC', 'LAX')
+    timezone: cf.timezone || null,     // IANA timezone (e.g., 'America/Los_Angeles')
+  };
+
+  // UUID source already determined in ctx (for backend logging)
+  const uuidSource = ctx.uuidSource || "unknown";
+
   // Prepare payload for backend
   const payload = JSON.stringify(body);
 
@@ -344,7 +374,7 @@ async function handleUnifiedScoreSubmit(request, env, ctx, forceGameId = null) {
 
   // Forward to backend unified endpoint
   const backendURL = (env.BACKEND_ORIGIN || "https://m.taleon.work.gd") + "/octile/scores";
-  const headers = buildForwardHeaders(request, ctx, { json: true, includeAuth: true });
+  const headers = buildForwardHeaders(request, ctx, { json: true, includeAuth: true }, geoData, uuidSource);
 
   // Add security and tracing headers
   headers["X-Request-ID"] = requestId;
@@ -481,7 +511,7 @@ async function proxyAuthToBackend(request, env, ctx, pathname) {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function buildForwardHeaders(request, ctx, opts = {}) {
+function buildForwardHeaders(request, ctx, opts = {}, geoData = null, uuidSource = null) {
   const clientIP = request.headers.get("CF-Connecting-IP") || "";
   const headers = {
     "User-Agent": request.headers.get("User-Agent") || "",
@@ -498,6 +528,21 @@ function buildForwardHeaders(request, ctx, opts = {}) {
     const auth = request.headers.get("Authorization");
     if (auth) headers["Authorization"] = auth;
   }
+
+  // Forward geo data if provided
+  if (geoData) {
+    if (geoData.country) headers["X-Geo-Country"] = geoData.country;
+    if (geoData.region) headers["X-Geo-Region"] = geoData.region;
+    if (geoData.city) headers["X-Geo-City"] = geoData.city;
+    if (geoData.colo) headers["X-Geo-Colo"] = geoData.colo;
+    if (geoData.timezone) headers["X-Geo-Timezone"] = geoData.timezone;
+  }
+
+  // Forward UUID source for backend logging
+  if (uuidSource) {
+    headers["X-UUID-Source"] = uuidSource;
+  }
+
   return headers;
 }
 
