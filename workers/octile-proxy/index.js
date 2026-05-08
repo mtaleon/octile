@@ -30,6 +30,7 @@ const ALLOWED_ORIGINS = [
   "https://2048.octile.eu.cc",
   "https://mine.octile.eu.cc",
   "https://mj5.octile.eu.cc",
+  "https://map.octile.eu.cc",
   "http://localhost:8080",
   "http://localhost:8371",
   "http://127.0.0.1:8080",
