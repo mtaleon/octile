@@ -29,8 +29,21 @@ const ALLOWED_ORIGINS = [
   "https://sol.octile.eu.cc",
   "https://2048.octile.eu.cc",
   "https://mine.octile.eu.cc",
-  "https://mj5.octile.eu.cc",
+  "https://mj.octile.eu.cc",
   "https://map.octile.eu.cc",
+  // Transport PWAs (10 apps)
+  "https://iilha.github.io",
+  "https://bus.transport-pwa.com",
+  "https://etf.transport-pwa.com",
+  "https://mrt.transport-pwa.com",
+  "https://oil.transport-pwa.com",
+  "https://rail.transport-pwa.com",
+  "https://stock.transport-pwa.com",
+  "https://thsr.transport-pwa.com",
+  "https://youbike.transport-pwa.com",
+  "https://weather.transport-pwa.com",
+  "https://earthquake.transport-pwa.com",
+  // Dev origins
   "http://localhost:8080",
   "http://localhost:8371",
   "http://127.0.0.1:8080",
@@ -101,6 +114,10 @@ export default {
 
     // CORS preflight
     if (request.method === "OPTIONS") {
+      // Special handling for /events endpoint (custom headers)
+      if (url.pathname === "/events") {
+        return handleEventsOptions(ctx);
+      }
       return corsResponse(ctx, new Response(null, { status: 204 }));
     }
 
@@ -193,6 +210,11 @@ export default {
     // Route: POST /feedback — submit feedback
     if (request.method === "POST" && url.pathname === "/feedback") {
       return proxyAuthToBackend(request, env, ctx, url.pathname);
+    }
+
+    // Route: POST /events — event tracking for transport PWAs
+    if (request.method === "POST" && url.pathname === "/events") {
+      return handleEventSubmission(request, env, ctx);
     }
 
     return withCookieUUID(ctx, corsResponse(ctx, new Response(JSON.stringify({ error: "not found" }), {
@@ -518,6 +540,123 @@ async function proxyAuthToBackend(request, env, ctx, pathname) {
     status: resp.status,
     headers: { "Content-Type": ct },
   })));
+}
+
+// ---------------------------------------------------------------------------
+// Event tracking (transport PWAs)
+// ---------------------------------------------------------------------------
+
+async function handleEventsOptions(ctx) {
+  // Fix #2: CORS preflight for custom headers
+  // Fix #4.2: Return 403 for non-allowlisted origins (not *)
+  if (!ctx.isAllowedOrigin) {
+    return new Response("Origin not allowed", { status: 403 });
+  }
+
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "Access-Control-Allow-Origin": ctx.corsOrigin,
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-Player-UUID",
+      "Access-Control-Allow-Credentials": "true",
+      "Access-Control-Max-Age": "86400"
+    }
+  });
+}
+
+async function handleEventSubmission(request, env, ctx) {
+  try {
+    const body = await request.json();
+
+    // Validate required fields
+    if (!body.app_id || !body.event_type || !body.event_name || !body.browser_uuid) {
+      return errorResponse(ctx, 400,
+        "Missing required fields: app_id, event_type, event_name, browser_uuid");
+    }
+
+    // Fix #4: Byte size limit (not character count)
+    const bodyBytes = new TextEncoder().encode(JSON.stringify(body)).length;
+    if (bodyBytes > 4096) {
+      return errorResponse(ctx, 413, "Event payload too large (max 4KB)");
+    }
+
+    // Transform to unified score format (Fix #1: namespaced game_id)
+    const scorePayload = {
+      game_id: 'tpwa_' + body.app_id,
+      client_type: 'transport-pwa',
+      browser_uuid: body.browser_uuid,
+      submission_id: body.submission_id || crypto.randomUUID(),
+      score_value: 0,
+      time_seconds: 0,  // Fix #6: Not null
+      platform: body.platform || 'web',
+      ota_version: normalizeOtaVersion(body.event_props?.ota_version),
+      game_data: normalizeGameData({
+        event_type: body.event_type,
+        event_name: body.event_name,
+        event_props: body.event_props || {},
+        client_timestamp: body.timestamp_utc
+      }),
+      client_timestamp: body.timestamp_utc || new Date().toISOString()
+    };
+
+    // Forward to backend /octile/scores
+    const origin = env.BACKEND_ORIGIN || "https://m.taleon.work.gd";
+    const backendURL = origin + "/octile/scores";
+
+    const timestamp = Date.now().toString();
+    const hmacPayload = JSON.stringify(scorePayload);
+    let signature = "";
+    if (env.WORKER_HMAC_SECRET) {
+      signature = await hmacSign(hmacPayload + timestamp, env.WORKER_HMAC_SECRET);
+    }
+
+    const headers = {
+      "Content-Type": "application/json",
+      "X-Player-UUID": scorePayload.browser_uuid,  // Fix #3: Client UUID only, no fallback
+      "X-Forwarded-For": request.headers.get("CF-Connecting-IP") || "",
+      "X-Real-IP": request.headers.get("CF-Connecting-IP") || "",
+      "X-Worker-Signature": signature,
+      "X-Worker-Timestamp": timestamp
+    };
+
+    // Add geo data if available
+    if (ctx.cf) {
+      if (ctx.cf.country) headers["X-Geo-Country"] = ctx.cf.country;
+      if (ctx.cf.region) headers["X-Geo-Region"] = ctx.cf.region;
+      if (ctx.cf.city) headers["X-Geo-City"] = ctx.cf.city;
+      if (ctx.cf.colo) headers["X-Geo-Colo"] = ctx.cf.colo;
+      if (ctx.cf.timezone) headers["X-Geo-Timezone"] = ctx.cf.timezone;
+    }
+
+    const response = await fetch(backendURL, {
+      method: "POST",
+      headers,
+      body: hmacPayload
+    });
+
+    const responseData = await response.text();
+    return withCookieUUID(ctx, corsResponse(ctx, new Response(responseData, {
+      status: response.status,
+      headers: { "Content-Type": "application/json" }
+    })));
+
+  } catch (e) {
+    console.error('Event submission error:', e);
+    return errorResponse(ctx, 500, "Event submission failed");
+  }
+}
+
+function normalizeOtaVersion(val) {
+  if (val === null || val === undefined) return null;
+  const parsed = parseInt(val);
+  return isNaN(parsed) ? null : parsed;
+}
+
+function normalizeGameData(data) {
+  if (typeof data !== 'object' || data === null) return {};
+  if (JSON.stringify(data).length > 3000) return { error: 'game_data_truncated' };
+  return data;
 }
 
 // ---------------------------------------------------------------------------
