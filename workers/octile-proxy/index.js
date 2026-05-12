@@ -475,6 +475,20 @@ async function checkIPRateLimit(kv, ip) {
   return false;
 }
 
+async function checkIPRateLimitStrict(kv, ip, maxRequests) {
+  const key = `rl:events:${ip}`; // Separate namespace from score rate limit
+  const record = await kv.get(key);
+
+  if (record) {
+    const count = parseInt(record, 10);
+    if (count >= maxRequests) return true; // Rate limited
+    await kv.put(key, (count + 1).toString(), { expirationTtl: 60 });
+  } else {
+    await kv.put(key, "1", { expirationTtl: 60 });
+  }
+  return false;
+}
+
 // ---------------------------------------------------------------------------
 // HMAC signing
 // ---------------------------------------------------------------------------
@@ -558,7 +572,7 @@ async function handleEventsOptions(ctx) {
     headers: {
       "Access-Control-Allow-Origin": ctx.corsOrigin,
       "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-Player-UUID",
+      "Access-Control-Allow-Headers": "Content-Type, X-Player-UUID, X-Turnstile-Token",
       "Access-Control-Allow-Credentials": "true",
       "Access-Control-Max-Age": "86400"
     }
@@ -569,10 +583,55 @@ async function handleEventSubmission(request, env, ctx) {
   try {
     const body = await request.json();
 
-    // Validate required fields
-    if (!body.app_id || !body.event_type || !body.event_name || !body.browser_uuid) {
+    // --- Two-path origin gate (MUST run before forwarding) ---
+    const origin = request.headers.get("Origin");
+    const hasOrigin = !!origin && origin !== "null"; // "null" string counts as no-origin
+
+    if (hasOrigin) {
+      // Path A: Browser with Origin → must be allowlisted
+      if (!ctx.isAllowedOrigin) {
+        return errorResponse(ctx, 403, "Origin not allowed");
+      }
+
+      // Standard rate limit for allowlisted origins (protects against XSS/automation)
+      const clientIP = request.headers.get("CF-Connecting-IP") || "";
+      if (clientIP && env.RATE_LIMIT) {
+        const limited = await checkIPRateLimit(env.RATE_LIMIT, clientIP); // 10/min
+        if (limited) {
+          return errorResponse(ctx, 429, "Rate limit exceeded");
+        }
+      }
+    } else {
+      // Path B: No Origin (WebView/file://) → require Turnstile + strict rate limit
+      const turnstileToken = request.headers.get("X-Turnstile-Token");
+      if (!turnstileToken) {
+        return errorResponse(ctx, 403, "Turnstile token required for originless requests");
+      }
+
+      const clientIP = request.headers.get("CF-Connecting-IP") || "";
+      if (!clientIP) {
+        // No IP means we can't rate limit or verify Turnstile properly → block
+        return errorResponse(ctx, 403, "Unable to verify request origin");
+      }
+
+      const turnstileValid = await verifyTurnstile(turnstileToken, env.CF_TURNSTILE_SECRET, clientIP);
+      if (!turnstileValid) {
+        return errorResponse(ctx, 403, "Invalid Turnstile token");
+      }
+
+      // Stricter rate limit for no-origin requests (30/min vs 10/min for scores)
+      if (env.RATE_LIMIT) {
+        const limited = await checkIPRateLimitStrict(env.RATE_LIMIT, clientIP, 30);
+        if (limited) {
+          return errorResponse(ctx, 429, "Rate limit exceeded");
+        }
+      }
+    }
+
+    // Validate required fields (browser_uuid is optional, worker provides it)
+    if (!body.app_id || !body.event_type || !body.event_name) {
       return errorResponse(ctx, 400,
-        "Missing required fields: app_id, event_type, event_name, browser_uuid");
+        "Missing required fields: app_id, event_type, event_name");
     }
 
     // Fix #4: Byte size limit (not character count)
@@ -581,11 +640,15 @@ async function handleEventSubmission(request, env, ctx) {
       return errorResponse(ctx, 413, "Event payload too large (max 4KB)");
     }
 
+    // Worker's cookie UUID is authoritative (prevents identity spoofing)
+    // Fallback hierarchy: cookie (trustworthy) > client (migration) > random (new session)
+    const effectiveUUID = ctx.cookieUUID || body.browser_uuid || crypto.randomUUID();
+
     // Transform to unified score format (Fix #1: namespaced game_id)
     const scorePayload = {
       game_id: 'tpwa_' + body.app_id,
       client_type: 'transport-pwa',
-      browser_uuid: body.browser_uuid,
+      browser_uuid: effectiveUUID, // Worker-controlled, not client
       submission_id: body.submission_id || crypto.randomUUID(),
       score_value: 0,
       time_seconds: 0,  // Fix #6: Not null
@@ -595,16 +658,17 @@ async function handleEventSubmission(request, env, ctx) {
         event_type: body.event_type,
         event_name: body.event_name,
         event_props: body.event_props || {},
-        client_timestamp: body.timestamp_utc
+        client_timestamp: body.timestamp_utc,
+        client_uuid: body.browser_uuid, // Keep original for migration tracking
       }),
       client_timestamp: body.timestamp_utc || new Date().toISOString()
     };
 
     // Forward to backend /octile/scores
-    const origin = env.BACKEND_ORIGIN || "https://m.taleon.work.gd";
-    const backendURL = origin + "/octile/scores";
+    const backendOrigin = env.BACKEND_ORIGIN || "https://m.taleon.work.gd";
+    const backendURL = backendOrigin + "/octile/scores";
 
-    const timestamp = Date.now().toString();
+    const timestamp = Math.floor(Date.now() / 1000).toString(); // Seconds (match /scores behavior)
     const hmacPayload = JSON.stringify(scorePayload);
     let signature = "";
     if (env.WORKER_HMAC_SECRET) {
@@ -613,7 +677,7 @@ async function handleEventSubmission(request, env, ctx) {
 
     const headers = {
       "Content-Type": "application/json",
-      "X-Player-UUID": scorePayload.browser_uuid,  // Fix #3: Client UUID only, no fallback
+      "X-Player-UUID": effectiveUUID, // Worker-controlled
       "X-Forwarded-For": request.headers.get("CF-Connecting-IP") || "",
       "X-Real-IP": request.headers.get("CF-Connecting-IP") || "",
       "X-Worker-Signature": signature,
@@ -702,7 +766,7 @@ function corsResponse(ctx, response) {
   const headers = new Headers(response.headers);
   headers.set("Access-Control-Allow-Origin", ctx.corsOrigin);
   headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-App-Version, X-Player-UUID");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-App-Version, X-Player-UUID, X-Turnstile-Token");
   if (ctx.isAllowedOrigin) {
     headers.set("Access-Control-Allow-Credentials", "true");
   }
