@@ -197,6 +197,12 @@ export default {
       return proxyToBackend(request, env, ctx, url.pathname);
     }
 
+    // Route: POST /auth/session — exchange Turnstile token for session JWT
+    // MUST come before generic /auth/* catch-all
+    if (request.method === "POST" && url.pathname === "/auth/session") {
+      return handleSessionBootstrap(request, env, ctx);
+    }
+
     // Route: /auth/*, /sync/*, /league/* — proxy auth, sync, and league endpoints
     if (url.pathname.startsWith("/auth/") || url.pathname.startsWith("/sync/") || url.pathname.startsWith("/league/")) {
       return proxyAuthToBackend(request, env, ctx, url.pathname);
@@ -215,11 +221,6 @@ export default {
     // Route: POST /events — event tracking for transport PWAs
     if (request.method === "POST" && url.pathname === "/events") {
       return handleEventSubmission(request, env, ctx);
-    }
-
-    // Route: POST /auth/session — exchange Turnstile token for session JWT
-    if (request.method === "POST" && url.pathname === "/auth/session") {
-      return handleSessionBootstrap(request, env, ctx);
     }
 
     return withCookieUUID(ctx, corsResponse(ctx, new Response(JSON.stringify({ error: "not found" }), {
