@@ -217,6 +217,11 @@ export default {
       return handleEventSubmission(request, env, ctx);
     }
 
+    // Route: POST /auth/session — exchange Turnstile token for session JWT
+    if (request.method === "POST" && url.pathname === "/auth/session") {
+      return handleSessionBootstrap(request, env, ctx);
+    }
+
     return withCookieUUID(ctx, corsResponse(ctx, new Response(JSON.stringify({ error: "not found" }), {
       status: 404,
       headers: { "Content-Type": "application/json" },
@@ -507,6 +512,79 @@ async function hmacSign(message, secret) {
 }
 
 // ---------------------------------------------------------------------------
+// JWT helpers
+// ---------------------------------------------------------------------------
+
+// Base64url encoding (JWT standard - NOT plain base64)
+function base64url(str) {
+  return btoa(str)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+async function createJWT(claims, secret) {
+  const header = { alg: "HS256", typ: "JWT" };
+  const encodedHeader = base64url(JSON.stringify(header));
+  const encodedClaims = base64url(JSON.stringify(claims));
+  const data = `${encodedHeader}.${encodedClaims}`;
+
+  const signature = await hmacSign(data, secret);
+  const encodedSig = base64url(atob(signature)); // hmacSign returns base64, convert to base64url
+
+  return `${data}.${encodedSig}`;
+}
+
+async function verifyJWT(token, secret) {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+
+  const [encodedHeader, encodedClaims, encodedSig] = parts;
+  const data = `${encodedHeader}.${encodedClaims}`;
+
+  const expectedSig = await hmacSign(data, secret);
+  const normalizedExpected = base64url(atob(expectedSig));
+
+  // Timing-safe comparison (prevent side-channel attacks)
+  const encoder = new TextEncoder();
+  const sigBytes = encoder.encode(encodedSig);
+  const expectedBytes = encoder.encode(normalizedExpected);
+
+  if (sigBytes.length !== expectedBytes.length) return null;
+
+  try {
+    const isValid = await crypto.subtle.timingSafeEqual(sigBytes, expectedBytes);
+    if (!isValid) return null;
+  } catch {
+    return null; // timingSafeEqual throws if lengths mismatch (already checked above)
+  }
+
+  try {
+    // Decode base64url (convert back to base64 first)
+    const base64Claims = encodedClaims
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+    const claims = JSON.parse(atob(base64Claims));
+
+    // Verify standard claims
+    if (claims.iss !== "octile-worker") return null;
+    if (claims.aud !== "events") return null;
+    if (claims.exp && claims.exp * 1000 < Date.now()) return null; // Expired
+
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
+async function sha256(message) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(message);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return btoa(String.fromCharCode(...new Uint8Array(hash)));
+}
+
+// ---------------------------------------------------------------------------
 // Proxy GET requests to backend
 // ---------------------------------------------------------------------------
 
@@ -557,12 +635,116 @@ async function proxyAuthToBackend(request, env, ctx, pathname) {
 }
 
 // ---------------------------------------------------------------------------
+// Session bootstrap (Turnstile → JWT)
+// ---------------------------------------------------------------------------
+
+async function handleSessionBootstrap(request, env, ctx) {
+  try {
+    const body = await request.json();
+
+    // Validate required fields
+    if (!body.turnstile_token || !body.device_info?.browser_uuid) {
+      return errorResponse(ctx, 400, "Missing turnstile_token or device_info");
+    }
+
+    // Verify Turnstile token
+    const clientIP = request.headers.get("CF-Connecting-IP") || "";
+    if (!clientIP) {
+      return errorResponse(ctx, 403, "Unable to verify request origin");
+    }
+
+    if (!env.CF_TURNSTILE_SECRET) {
+      return errorResponse(ctx, 500, "Server misconfigured (missing Turnstile secret)");
+    }
+
+    const turnstileValid = await verifyTurnstile(body.turnstile_token, env.CF_TURNSTILE_SECRET, clientIP);
+    if (!turnstileValid) {
+      return errorResponse(ctx, 403, "Invalid Turnstile token");
+    }
+
+    // Rate limit: prevent session token farming (stricter than event rate limit)
+    if (env.RATE_LIMIT) {
+      const key = `rl:session:${clientIP}`;
+      const record = await env.RATE_LIMIT.get(key);
+      if (record) {
+        const count = parseInt(record, 10);
+        if (count >= 5) { // Max 5 session requests per minute per IP
+          return errorResponse(ctx, 429, "Too many session requests");
+        }
+        await env.RATE_LIMIT.put(key, (count + 1).toString(), { expirationTtl: 60 });
+      } else {
+        await env.RATE_LIMIT.put(key, "1", { expirationTtl: 60 });
+      }
+    }
+
+    // Generate device fingerprint hash
+    const fingerprintHash = await sha256(JSON.stringify(body.device_info.fingerprint || {}));
+
+    // Create JWT (P0: 6h expiry for tighter security boundary)
+    const jti = crypto.randomUUID();
+    const iat = Math.floor(Date.now() / 1000);
+    const exp = iat + 21600; // 6h (not 24h - reduces token leak impact)
+
+    // Hash IP for privacy (don't store plaintext)
+    const ipHash = await sha256(clientIP);
+
+    const claims = {
+      iss: "octile-worker",
+      aud: "events",
+      jti,
+      sub: body.device_info.browser_uuid,
+      ip_hash: ipHash,
+      platform: body.device_info.platform || "web",
+      fingerprint: fingerprintHash,
+      iat,
+      exp,
+    };
+
+    if (!env.WORKER_HMAC_SECRET) {
+      return errorResponse(ctx, 500, "Server misconfigured (missing HMAC secret)");
+    }
+
+    const sessionToken = await createJWT(claims, env.WORKER_HMAC_SECRET);
+
+    // Store session metadata in KV (24h TTL for device trust window)
+    if (env.SESSION_STORE) {
+      try {
+        await env.SESSION_STORE.put(`session:${jti}`, JSON.stringify({
+          browser_uuid: body.device_info.browser_uuid,
+          ip: clientIP,
+          platform: body.device_info.platform || "web",
+          fingerprint: fingerprintHash,
+          turnstile_issued_at: new Date(iat * 1000).toISOString(),
+          created_at: new Date(iat * 1000).toISOString(),
+          last_used: new Date(iat * 1000).toISOString(),
+          risk_score: 0,
+          ip_changes: 0,
+        }), { expirationTtl: 86400 }); // Keep 24h for device trust
+      } catch (e) {
+        console.error('[Session] KV store failed:', e);
+        // Continue anyway - session token still works without KV (no revocation capability)
+      }
+    }
+
+    return withCookieUUID(ctx, corsResponse(ctx, new Response(JSON.stringify({
+      session_token: sessionToken,
+      expires_at: new Date(exp * 1000).toISOString(),
+    }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    })));
+  } catch (e) {
+    console.error('[Session] Bootstrap failed:', e);
+    return errorResponse(ctx, 500, "Session creation failed");
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Event tracking (transport PWAs)
 // ---------------------------------------------------------------------------
 
 async function handleEventsOptions(ctx) {
-  // Fix #2: CORS preflight for custom headers
-  // Fix #4.2: Return 403 for non-allowlisted origins (not *)
+  // CORS preflight for custom headers (session token + turnstile)
   if (!ctx.isAllowedOrigin) {
     return new Response("Origin not allowed", { status: 403 });
   }
@@ -572,7 +754,7 @@ async function handleEventsOptions(ctx) {
     headers: {
       "Access-Control-Allow-Origin": ctx.corsOrigin,
       "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-Player-UUID, X-Turnstile-Token",
+      "Access-Control-Allow-Headers": "Content-Type, X-Player-UUID, X-Turnstile-Token, X-Session-Token",
       "Access-Control-Allow-Credentials": "true",
       "Access-Control-Max-Age": "86400"
     }
@@ -602,29 +784,92 @@ async function handleEventSubmission(request, env, ctx) {
         }
       }
     } else {
-      // Path B: No Origin (WebView/file://) → require Turnstile + strict rate limit
+      // Path B: No Origin (WebView/file://) → require session token or Turnstile
+      const sessionToken = request.headers.get("X-Session-Token");
       const turnstileToken = request.headers.get("X-Turnstile-Token");
-      if (!turnstileToken) {
-        return errorResponse(ctx, 403, "Turnstile token required for originless requests");
-      }
 
-      const clientIP = request.headers.get("CF-Connecting-IP") || "";
-      if (!clientIP) {
-        // No IP means we can't rate limit or verify Turnstile properly → block
-        return errorResponse(ctx, 403, "Unable to verify request origin");
-      }
-
-      const turnstileValid = await verifyTurnstile(turnstileToken, env.CF_TURNSTILE_SECRET, clientIP);
-      if (!turnstileValid) {
-        return errorResponse(ctx, 403, "Invalid Turnstile token");
-      }
-
-      // Stricter rate limit for no-origin requests (30/min vs 10/min for scores)
-      if (env.RATE_LIMIT) {
-        const limited = await checkIPRateLimitStrict(env.RATE_LIMIT, clientIP, 30);
-        if (limited) {
-          return errorResponse(ctx, 429, "Rate limit exceeded");
+      if (sessionToken) {
+        // New path: Verify session JWT
+        if (!env.WORKER_HMAC_SECRET) {
+          return errorResponse(ctx, 500, "Server misconfigured (missing HMAC secret)");
         }
+
+        const claims = await verifyJWT(sessionToken, env.WORKER_HMAC_SECRET);
+        if (!claims) {
+          return errorResponse(ctx, 401, "Invalid or expired session token");
+        }
+
+        // Optional: Check session in KV (for revocation + risk scoring)
+        const clientIP = request.headers.get("CF-Connecting-IP") || "";
+        const currentIPHash = await sha256(clientIP);
+        let ipMismatch = false;
+
+        if (env.SESSION_STORE) {
+          try {
+            const session = await env.SESSION_STORE.get(`session:${claims.jti}`);
+            if (!session) {
+              return errorResponse(ctx, 401, "Session revoked");
+            }
+
+            // Update last_used timestamp + track IP changes
+            const sessionData = JSON.parse(session);
+            sessionData.last_used = new Date().toISOString();
+
+            // P1: IP mismatch → risk signal (compare hashes)
+            if (claims.ip_hash !== currentIPHash) {
+              ipMismatch = true;
+              sessionData.ip_changes = (sessionData.ip_changes || 0) + 1;
+              console.warn('[Session] IP changed (hash mismatch), total changes:', sessionData.ip_changes);
+            }
+
+            await env.SESSION_STORE.put(`session:${claims.jti}`, JSON.stringify(sessionData), {
+              expirationTtl: 86400,
+            });
+          } catch (e) {
+            console.error('[Session] KV check failed:', e);
+            // Continue anyway - token is still valid even if KV fails
+          }
+        } else {
+          // No KV available, still check IP for logging
+          if (claims.ip_hash !== currentIPHash) {
+            ipMismatch = true;
+            console.warn('[Session] IP changed (KV unavailable, hash mismatch)');
+          }
+        }
+
+        // P1: IP mismatch → stricter rate limit (10/min instead of 30/min)
+        if (ipMismatch && env.RATE_LIMIT) {
+          const limited = await checkIPRateLimitStrict(env.RATE_LIMIT, clientIP, 10);
+          if (limited) {
+            return errorResponse(ctx, 429, "Rate limit exceeded (IP changed)");
+          }
+        }
+
+      } else if (turnstileToken) {
+        // Legacy path: Verify Turnstile directly
+        const clientIP = request.headers.get("CF-Connecting-IP") || "";
+        if (!clientIP) {
+          return errorResponse(ctx, 403, "Unable to verify request origin");
+        }
+
+        if (!env.CF_TURNSTILE_SECRET) {
+          return errorResponse(ctx, 500, "Server misconfigured (missing Turnstile secret)");
+        }
+
+        const turnstileValid = await verifyTurnstile(turnstileToken, env.CF_TURNSTILE_SECRET, clientIP);
+        if (!turnstileValid) {
+          return errorResponse(ctx, 403, "Invalid Turnstile token");
+        }
+
+        // Stricter rate limit for no-origin requests (30/min vs 10/min for scores)
+        if (env.RATE_LIMIT) {
+          const limited = await checkIPRateLimitStrict(env.RATE_LIMIT, clientIP, 30);
+          if (limited) {
+            return errorResponse(ctx, 429, "Rate limit exceeded");
+          }
+        }
+      } else {
+        return errorResponse(ctx, 403, "Authentication required (X-Session-Token or X-Turnstile-Token)");
       }
     }
 
@@ -766,7 +1011,7 @@ function corsResponse(ctx, response) {
   const headers = new Headers(response.headers);
   headers.set("Access-Control-Allow-Origin", ctx.corsOrigin);
   headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-App-Version, X-Player-UUID, X-Turnstile-Token");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-App-Version, X-Player-UUID, X-Turnstile-Token, X-Session-Token");
   if (ctx.isAllowedOrigin) {
     headers.set("Access-Control-Allow-Credentials", "true");
   }
