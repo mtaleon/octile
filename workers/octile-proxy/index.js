@@ -10,10 +10,19 @@
  * Environment variables (set via wrangler secret put):
  *   CF_TURNSTILE_SECRET  — Turnstile secret key
  *   WORKER_HMAC_SECRET   — shared secret for HMAC signing
- *   BACKEND_ORIGIN       — backend URL (e.g. https://m.taleon.work.gd)
+ *   BACKEND_ORIGIN       — fallback backend URL (e.g. https://m.taleon.work.gd)
+ *   BACKEND_CN           — primary backend URL for China route (e.g. https://cn-api.octile.eu.cc)
  *
  * KV namespace binding:
  *   RATE_LIMIT — for IP-based rate limiting
+ *
+ * Environment variables:
+ *   METRICS_SECRET   — optional secret for GET /metrics access
+ *   METRICS_PUSH_URL — optional endpoint to receive pushed metrics payloads
+ *
+ * Push behavior:
+ *   When /metrics is requested with METRICS_SECRET, the worker also POSTs the
+ *   same JSON payload to METRICS_PUSH_URL (if configured) in a fire-and-forget call.
  */
 
 // Endpoints exempt from force-update version gate (minimum viable path)
@@ -22,7 +31,7 @@ const VERSION_GATE_WHITELIST = ["/health", "/version", "/auth/magic-link/verify"
 const COOKIE_NAME = "octile_uid";
 const COOKIE_MAX_AGE = 10 * 365 * 24 * 3600; // ~10 years
 
-const ALLOWED_ORIGINS = [
+const ALLOWED_ORIGINS = new Set([
   "https://app.octile.eu.cc",
   "https://octileapp.gitlab.io",
   "https://mtaleon.github.io",
@@ -48,20 +57,21 @@ const ALLOWED_ORIGINS = [
   "http://localhost:8371",
   "http://127.0.0.1:8080",
   "http://127.0.0.1:8371",
-];
+]);
+
+const HEALTH_CACHE_KEY = new Request("https://cache.internal/health", { method: "GET" });
+const METRIC_BASE_URL = "https://metrics.internal/";
+const METRIC_WINDOW_MS = 60 * 1000;
+let cachedHmacKeyPromise = null;
+let cachedHmacSecret = null;
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Debug endpoint to verify request.cf is populated
-    if (url.pathname === "/whereami") {
-      return Response.json({ cf: request.cf || null });
-    }
-
     // --- Per-request context (no module-level mutable state) ---
     const reqOrigin = request.headers.get("Origin");
-    const corsOrigin = (reqOrigin && ALLOWED_ORIGINS.some(o => reqOrigin === o)) ? reqOrigin : "*";
+    const corsOrigin = (reqOrigin && ALLOWED_ORIGINS.has(reqOrigin)) ? reqOrigin : "*";
     const existingUUID = getCookieUUID(request);
     // Fallback for Android/iOS file:// protocol: extract UUID from query string
     const queryUUID = url.searchParams.get("uuid");
@@ -69,9 +79,11 @@ export default {
     // Legacy fallback: read body UUID for old Android clients (only for /score endpoint)
     // This preserves identity continuity for old APKs that don't send ?uuid or cookie
     let bodyUUID = null;
+    let legacyScoreBody = null;
     if (request.method === "POST" && url.pathname === "/score" && !existingUUID && !queryUUID) {
       try {
         const body = await request.clone().json();
+        legacyScoreBody = body;
         const candidateUUID = body.browser_uuid;
         // Validate UUID format (36 chars, standard UUID v4 pattern)
         if (candidateUUID && isValidUUID(candidateUUID)) {
@@ -84,7 +96,6 @@ export default {
 
     // Priority: cookie > query > body (legacy) > generate new
     // Consolidate UUID selection and source determination in one place
-    const needsUUID = !existingUUID && !queryUUID && !bodyUUID;
     let cookieUUID;
     let uuidSource;
 
@@ -110,7 +121,24 @@ export default {
     // Save request.cf to ctx so it survives Request reconstruction (e.g., legacy /score transform)
     const cf = request.cf || {};
 
-    const ctx = { corsOrigin, cookieUUID, isNewCookie, isAllowedOrigin, uuidSource, cf };
+    const ctx = { corsOrigin, cookieUUID, isNewCookie, isAllowedOrigin, uuidSource, cf, startTime: Date.now(), requestHeaders: request.headers };
+
+    // Lightweight global request counter
+    try {
+      await incrementRouteMetric("requests");
+    } catch (_) {}
+
+    // Debug endpoint to verify request.cf is populated (requires METRICS_SECRET)
+    if (url.pathname === "/whereami") {
+      const provided = request.headers.get("X-Metrics-Secret");
+      if (!env.METRICS_SECRET || env.METRICS_SECRET !== provided) {
+        return errorResponse(ctx, 403, "Forbidden");
+      }
+      return finalizeResponse(ctx, new Response(JSON.stringify({ cf: request.cf || null }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }), { setCookie: false });
+    }
 
     // CORS preflight
     if (request.method === "OPTIONS") {
@@ -118,7 +146,7 @@ export default {
       if (url.pathname === "/events") {
         return handleEventsOptions(ctx);
       }
-      return corsResponse(ctx, new Response(null, { status: 204 }));
+      return finalizeResponse(ctx, new Response(null, { status: 204 }), { setCookie: false });
     }
 
     // --- Force update version gate (Layer 2) ---
@@ -128,14 +156,14 @@ export default {
       const clientVersion = parseInt(request.headers.get("X-App-Version") || "0", 10);
       const isWhitelisted = VERSION_GATE_WHITELIST.some(p => url.pathname === p || url.pathname.startsWith(p));
       if (clientVersion > 0 && clientVersion < minVersion && !isWhitelisted) {
-        return withCookieUUID(ctx, corsResponse(ctx, new Response(JSON.stringify({
+        return finalizeResponse(ctx, new Response(JSON.stringify({
           error: "UPDATE_REQUIRED",
           minVersionCode: minVersion,
           forceReason: env.FORCE_REASON || "",
         }), {
           status: 426,
           headers: { "Content-Type": "application/json" },
-        })));
+        }));
       }
     }
 
@@ -146,7 +174,7 @@ export default {
 
     // Route: POST /score — submit score (proxied + validated) [Octile legacy]
     if (request.method === "POST" && url.pathname === "/score") {
-      return handleScoreSubmit(request, env, ctx);
+      return handleScoreSubmit(request, env, ctx, legacyScoreBody);
     }
 
     // Route: POST /scores — unified score submission for all games
@@ -167,6 +195,11 @@ export default {
     // Route: GET /health — lightweight backend health check
     if (request.method === "GET" && url.pathname === "/health") {
       return handleHealth(env, ctx);
+    }
+
+    // Route: GET /metrics — internal worker route counters
+    if (request.method === "GET" && url.pathname === "/metrics") {
+      return handleMetrics(env, ctx);
     }
 
     // Route: GET /puzzle/{n} — proxy individual puzzle
@@ -223,10 +256,10 @@ export default {
       return handleEventSubmission(request, env, ctx);
     }
 
-    return withCookieUUID(ctx, corsResponse(ctx, new Response(JSON.stringify({ error: "not found" }), {
+    return finalizeResponse(ctx, new Response(JSON.stringify({ error: "not found" }), {
       status: 404,
       headers: { "Content-Type": "application/json" },
-    })));
+    }), { setCookie: false });
   },
 };
 
@@ -265,12 +298,12 @@ async function handleSteamConfig(env, ctx) {
     }
   }
   if (!flags) flags = DEFAULT_STEAM_FLAGS;
-  return withCookieUUID(ctx, corsResponse(ctx, new Response(JSON.stringify(flags), {
+  return finalizeResponse(ctx, new Response(JSON.stringify(flags), {
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "public, max-age=300, stale-while-revalidate=60"
     }
-  })));
+  }), { setCookie: false });
 }
 
 // ---------------------------------------------------------------------------
@@ -278,20 +311,20 @@ async function handleSteamConfig(env, ctx) {
 // ---------------------------------------------------------------------------
 
 async function handleHealth(env, ctx) {
-  const cacheKey = new Request("https://cache.internal/health", { method: "GET" });
   const cache = caches.default;
-  let cached = await cache.match(cacheKey);
-  if (cached) return withCookieUUID(ctx, corsResponse(ctx, cached.clone()));
+  await incrementRouteMetric("health");
+  let cached = await cache.match(HEALTH_CACHE_KEY);
+  if (cached) return finalizeResponse(ctx, cached.clone(), { setCookie: false });
 
   try {
-    const origin = env.BACKEND_ORIGIN || "https://m.taleon.work.gd";
-    const versionResp = await fetch(origin + "/octile/version", { signal: AbortSignal.timeout(5000) });
+    const versionResp = await fetchWithBackendFallback(env, "/version", { signal: AbortSignal.timeout(5000) });
     if (!versionResp.ok) {
       // Don't cache errors — bypass cache and return immediately
-      await cache.delete(cacheKey);
-      return corsResponse(ctx, new Response(JSON.stringify({ status: "error" }), {
-        status: 502, headers: { "Content-Type": "application/json" },
-      }));
+      await cache.delete(HEALTH_CACHE_KEY);
+      return finalizeResponse(ctx, new Response(JSON.stringify({ status: "error" }), {
+        status: 502,
+        headers: { "Content-Type": "application/json" },
+      }), { setCookie: false });
     }
     const vd = await versionResp.json();
     const body = { status: "ok" };
@@ -306,15 +339,16 @@ async function handleHealth(env, ctx) {
     });
     // Only cache successful responses
     if (body.status === "ok") {
-      await cache.put(cacheKey, response.clone());
+      await cache.put(HEALTH_CACHE_KEY, response.clone());
     }
-    return withCookieUUID(ctx, corsResponse(ctx, response));
+    return finalizeResponse(ctx, response, { setCookie: false });
   } catch {
     // Don't cache errors
-    await cache.delete(cacheKey);
-    return corsResponse(ctx, new Response(JSON.stringify({ status: "error" }), {
-      status: 502, headers: { "Content-Type": "application/json" },
-    }));
+    await cache.delete(HEALTH_CACHE_KEY);
+    return finalizeResponse(ctx, new Response(JSON.stringify({ status: "error" }), {
+      status: 502,
+      headers: { "Content-Type": "application/json" },
+    }), { setCookie: false });
   }
 }
 
@@ -322,12 +356,14 @@ async function handleHealth(env, ctx) {
 // Score submission handler
 // ---------------------------------------------------------------------------
 
-async function handleScoreSubmit(request, env, ctx) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return errorResponse(ctx, 400, "invalid JSON");
+async function handleScoreSubmit(request, env, ctx, legacyBody = null) {
+  let body = legacyBody;
+  if (!body) {
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse(ctx, 400, "invalid JSON");
+    }
   }
 
   // Transform legacy Octile payload to unified format
@@ -351,28 +387,23 @@ async function handleScoreSubmit(request, env, ctx) {
     client_timestamp: body.timestamp_utc || new Date().toISOString(),
   };
 
-  // Create a new request with unified format
-  const unifiedRequest = new Request(request.url, {
-    method: "POST",
-    headers: request.headers,
-    body: JSON.stringify(unifiedBody),
-  });
-
   // Forward to unified handler (bypasses Turnstile, uses HMAC only)
-  return handleUnifiedScoreSubmit(unifiedRequest, env, ctx);
+  return handleUnifiedScoreSubmit(request, env, ctx, null, unifiedBody);
 }
 
 // ---------------------------------------------------------------------------
 // Unified score submission (all games)
 // ---------------------------------------------------------------------------
 
-async function handleUnifiedScoreSubmit(request, env, ctx, forceGameId = null) {
-  // Parse request body
-  let body;
-  try {
-    body = await request.json();
-  } catch (_) {
-    return errorResponse(ctx, 400, "invalid json body");
+async function handleUnifiedScoreSubmit(request, env, ctx, forceGameId = null, parsedBody = null) {
+  // Parse request body if not already provided
+  let body = parsedBody;
+  if (!body) {
+    try {
+      body = await request.json();
+    } catch (_) {
+      return errorResponse(ctx, 400, "invalid json body");
+    }
   }
 
   // If forceGameId is provided (e.g., from /sudoku/score alias), inject it
@@ -384,6 +415,8 @@ async function handleUnifiedScoreSubmit(request, env, ctx, forceGameId = null) {
   if (!body.game_id || !body.browser_uuid || !body.submission_id || body.score_value === undefined) {
     return errorResponse(ctx, 400, "missing required fields (game_id, browser_uuid, submission_id, score_value)");
   }
+
+  await incrementRouteMetric("scores");
 
   // Generate correlation ID for request tracing (or reuse client-provided one)
   const requestId = request.headers.get("X-Request-ID") || crypto.randomUUID();
@@ -413,8 +446,7 @@ async function handleUnifiedScoreSubmit(request, env, ctx, forceGameId = null) {
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const signature = await hmacSign(payload + timestamp, env.WORKER_HMAC_SECRET);
 
-  // Forward to backend unified endpoint
-  const backendURL = (env.BACKEND_ORIGIN || "https://m.taleon.work.gd") + "/octile/scores";
+  // Forward to backend unified endpoint (with CN fallback)
   const headers = buildForwardHeaders(request, ctx, { json: true, includeAuth: true }, geoData, uuidSource);
 
   // Add security and tracing headers
@@ -422,24 +454,15 @@ async function handleUnifiedScoreSubmit(request, env, ctx, forceGameId = null) {
   headers["X-Worker-Signature"] = signature;
   headers["X-Worker-Timestamp"] = timestamp;
 
-  const backendResp = await fetch(backendURL, {
+  const backendResp = await fetchWithBackendFallback(env, "/scores", {
     method: "POST",
     headers,
     body: payload,
   });
 
-  const respBody = await backendResp.text();
-
-  // Include Request-ID in response headers for client debugging
-  const responseHeaders = {
-    "Content-Type": "application/json",
-    "X-Request-ID": requestId,
-  };
-
-  return withCookieUUID(ctx, corsResponse(ctx, new Response(respBody, {
-    status: backendResp.status,
-    headers: responseHeaders,
-  })));
+  const response = backendResp.clone();
+  response.headers.set("X-Request-ID", requestId);
+  return finalizeResponse(ctx, response);
 }
 
 // ---------------------------------------------------------------------------
@@ -464,16 +487,18 @@ async function verifyTurnstile(token, secret, clientIP) {
 // IP rate limiting via KV
 // ---------------------------------------------------------------------------
 
-async function checkIPRateLimit(kv, ip) {
-  const key = `rl:${ip}`;
+async function checkIPRateLimit(kv, ip, maxRequests = 10, namespace = "rl") {
+  const key = `${namespace}:${ip}`;
   const record = await kv.get(key);
 
   if (record) {
     const count = parseInt(record, 10);
-    if (count >= 10) {
-      // Max 10 submissions per minute per IP
+    if (count >= maxRequests) {
       return true;
     }
+    // NOTE: Race condition — concurrent requests may both read count < max
+    // and both write count+1. KV lacks atomic increment, so occasional
+    // under-counting is possible. Acceptable for a soft rate limiter.
     await kv.put(key, (count + 1).toString(), { expirationTtl: 60 });
   } else {
     await kv.put(key, "1", { expirationTtl: 60 });
@@ -481,33 +506,41 @@ async function checkIPRateLimit(kv, ip) {
   return false;
 }
 
-async function checkIPRateLimitStrict(kv, ip, maxRequests) {
-  const key = `rl:events:${ip}`; // Separate namespace from score rate limit
-  const record = await kv.get(key);
-
-  if (record) {
-    const count = parseInt(record, 10);
-    if (count >= maxRequests) return true; // Rate limited
-    await kv.put(key, (count + 1).toString(), { expirationTtl: 60 });
-  } else {
-    await kv.put(key, "1", { expirationTtl: 60 });
+// Convenience wrapper: only invoke KV rate-limit when configured.
+async function rateLimitIfConfigured(env, ip, maxRequests = 10, namespace = "rl") {
+  if (!ip) return true;
+  if (!env || !env.RATE_LIMIT) return false;
+  try {
+    return await checkIPRateLimit(env.RATE_LIMIT, ip, maxRequests, namespace);
+  } catch (e) {
+    // If KV fails, conservatively allow the request (avoid accidental 5xx due to KV)
+    console.error('[RateLimit] KV check failed:', e);
+    return false;
   }
-  return false;
 }
 
 // ---------------------------------------------------------------------------
 // HMAC signing
 // ---------------------------------------------------------------------------
 
+async function getHmacKey(secret) {
+  if (!cachedHmacKeyPromise || cachedHmacSecret !== secret) {
+    cachedHmacSecret = secret;
+    const encoder = new TextEncoder();
+    cachedHmacKeyPromise = crypto.subtle.importKey(
+      "raw",
+      encoder.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+  }
+  return cachedHmacKeyPromise;
+}
+
 async function hmacSign(message, secret) {
   const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
+  const key = await getHmacKey(secret);
   const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
   return btoa(String.fromCharCode(...new Uint8Array(sig)));
 }
@@ -586,20 +619,46 @@ async function sha256(message) {
 }
 
 // ---------------------------------------------------------------------------
+// Backend fetch with China route fallback
+// ---------------------------------------------------------------------------
+
+async function fetchWithBackendFallback(env, pathname, init = {}) {
+  const primaryOrigin = env.BACKEND_CN || env.BACKEND_ORIGIN || "https://m.taleon.work.gd";
+  const fallbackOrigin = env.BACKEND_ORIGIN || "https://m.taleon.work.gd";
+  const primaryUrl = primaryOrigin + "/octile" + pathname;
+  const fallbackUrl = fallbackOrigin + "/octile" + pathname;
+
+  // Fast path: no separate CN route configured
+  if (primaryUrl === fallbackUrl) {
+    return fetch(primaryUrl, init);
+  }
+
+  const tap = { ...init, signal: AbortSignal.timeout(3000) };
+  try {
+    const resp = await fetch(primaryUrl, tap);
+    if (resp.status >= 500) {
+      console.warn(`[Fallback] Primary returned ${resp.status}, falling back to ${fallbackUrl}`);
+      const { signal: _, ...fallbackTap } = init;
+      return fetch(fallbackUrl, fallbackTap);
+    }
+    return resp;
+  } catch (e) {
+    console.warn(`[Fallback] Primary failed: ${e.message}, falling back to ${fallbackUrl}`);
+    const { signal: _, ...fallbackTap } = init;
+    return fetch(fallbackUrl, fallbackTap);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Proxy GET requests to backend
 // ---------------------------------------------------------------------------
 
 async function proxyToBackend(request, env, ctx, pathname) {
   const url = new URL(request.url);
-  const backendURL = (env.BACKEND_ORIGIN || "https://m.taleon.work.gd") + "/octile" + pathname + url.search;
+  await incrementRouteMetric("proxy");
   const headers = buildForwardHeaders(request, ctx);
-  const resp = await fetch(backendURL, { headers });
-  const body = await resp.text();
-  const ct = resp.headers.get("Content-Type") || "application/json";
-  return withCookieUUID(ctx, corsResponse(ctx, new Response(body, {
-    status: resp.status,
-    headers: { "Content-Type": ct },
-  })));
+  const resp = await fetchWithBackendFallback(env, pathname + url.search, { headers });
+  return finalizeResponse(ctx, resp.clone(), { setCookie: false });
 }
 
 // ---------------------------------------------------------------------------
@@ -608,31 +667,25 @@ async function proxyToBackend(request, env, ctx, pathname) {
 
 async function proxyAuthToBackend(request, env, ctx, pathname) {
   const url = new URL(request.url);
-  const backendURL = (env.BACKEND_ORIGIN || "https://m.taleon.work.gd") + "/octile" + pathname + url.search;
+  await incrementRouteMetric("auth");
   const headers = buildForwardHeaders(request, ctx, { json: true, includeAuth: true });
 
   const init = { method: request.method, headers, redirect: "manual" };
   if (request.method !== "GET" && request.method !== "HEAD") {
-    init.body = await request.text();
+    init.body = await request.text(); // buffer body for fallback retry
   }
 
-  const resp = await fetch(backendURL, init);
+  const resp = await fetchWithBackendFallback(env, pathname + url.search, init);
 
   // Pass through redirects (e.g. Google OAuth)
   if (resp.status >= 300 && resp.status < 400) {
-    return new Response(null, {
+    return finalizeResponse(ctx, new Response(null, {
       status: resp.status,
       headers: { "Location": resp.headers.get("Location") || "" },
-    });
+    }), { setCookie: false });
   }
 
-  const body = await resp.text();
-  // Preserve Content-Type from backend (may be text/html for OAuth callback pages)
-  const ct = resp.headers.get("Content-Type") || "application/json";
-  return withCookieUUID(ctx, corsResponse(ctx, new Response(body, {
-    status: resp.status,
-    headers: { "Content-Type": ct },
-  })));
+  return finalizeResponse(ctx, resp.clone());
 }
 
 // ---------------------------------------------------------------------------
@@ -642,6 +695,7 @@ async function proxyAuthToBackend(request, env, ctx, pathname) {
 async function handleSessionBootstrap(request, env, ctx) {
   try {
     const body = await request.json();
+    await incrementRouteMetric("sessions");
 
     // Validate required fields
     if (!body.turnstile_token || !body.device_info?.browser_uuid) {
@@ -649,7 +703,7 @@ async function handleSessionBootstrap(request, env, ctx) {
     }
 
     // Verify Turnstile token
-    const clientIP = request.headers.get("CF-Connecting-IP") || "";
+    const clientIP = getClientIP(request);
     if (!clientIP) {
       return errorResponse(ctx, 403, "Unable to verify request origin");
     }
@@ -664,18 +718,8 @@ async function handleSessionBootstrap(request, env, ctx) {
     }
 
     // Rate limit: prevent session token farming (stricter than event rate limit)
-    if (env.RATE_LIMIT) {
-      const key = `rl:session:${clientIP}`;
-      const record = await env.RATE_LIMIT.get(key);
-      if (record) {
-        const count = parseInt(record, 10);
-        if (count >= 5) { // Max 5 session requests per minute per IP
-          return errorResponse(ctx, 429, "Too many session requests");
-        }
-        await env.RATE_LIMIT.put(key, (count + 1).toString(), { expirationTtl: 60 });
-      } else {
-        await env.RATE_LIMIT.put(key, "1", { expirationTtl: 60 });
-      }
+    if (await rateLimitIfConfigured(env, clientIP, 5, "rl:session")) {
+      return errorResponse(ctx, 429, "Too many session requests");
     }
 
     // Generate device fingerprint hash
@@ -727,13 +771,13 @@ async function handleSessionBootstrap(request, env, ctx) {
       }
     }
 
-    return withCookieUUID(ctx, corsResponse(ctx, new Response(JSON.stringify({
+    return finalizeResponse(ctx, new Response(JSON.stringify({
       session_token: sessionToken,
       expires_at: new Date(exp * 1000).toISOString(),
     }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
-    })));
+    }));
   } catch (e) {
     console.error('[Session] Bootstrap failed:', e);
     return errorResponse(ctx, 500, "Session creation failed");
@@ -747,28 +791,30 @@ async function handleSessionBootstrap(request, env, ctx) {
 async function handleEventsOptions(ctx) {
   // CORS preflight for custom headers (session token + turnstile)
   if (!ctx.isAllowedOrigin) {
-    return new Response("Origin not allowed", { status: 403 });
+    return finalizeResponse(ctx, new Response(JSON.stringify({ detail: "Origin not allowed" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json" },
+    }), { setCookie: false });
   }
 
-  return new Response(null, {
+  const headers = new Headers();
+  setCorsHeaders(headers, ctx);
+  headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, X-Player-UUID, X-Turnstile-Token, X-Session-Token");
+  headers.set("Access-Control-Max-Age", "86400");
+
+  return finalizeResponse(ctx, new Response(null, {
     status: 204,
-    headers: {
-      "Access-Control-Allow-Origin": ctx.corsOrigin,
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, X-Player-UUID, X-Turnstile-Token, X-Session-Token",
-      "Access-Control-Allow-Credentials": "true",
-      "Access-Control-Max-Age": "86400"
-    }
-  });
+    headers,
+  }), { setCookie: false });
 }
 
 async function handleEventSubmission(request, env, ctx) {
   try {
-    const body = await request.json();
-
-    // --- Two-path origin gate (MUST run before forwarding) ---
+    // --- Two-path origin gate (MUST run before parsing) ---
     const origin = request.headers.get("Origin");
     const hasOrigin = !!origin && origin !== "null"; // "null" string counts as no-origin
+    const clientIP = getClientIP(request);
 
     if (hasOrigin) {
       // Path A: Browser with Origin → must be allowlisted
@@ -777,12 +823,8 @@ async function handleEventSubmission(request, env, ctx) {
       }
 
       // Standard rate limit for allowlisted origins (protects against XSS/automation)
-      const clientIP = request.headers.get("CF-Connecting-IP") || "";
-      if (clientIP && env.RATE_LIMIT) {
-        const limited = await checkIPRateLimit(env.RATE_LIMIT, clientIP); // 10/min
-        if (limited) {
-          return errorResponse(ctx, 429, "Rate limit exceeded");
-        }
+      if (await rateLimitIfConfigured(env, clientIP, 10, "rl")) {
+        return errorResponse(ctx, 429, "Rate limit exceeded");
       }
     } else {
       // Path B: No Origin (WebView/file://) → require session token or Turnstile
@@ -801,7 +843,6 @@ async function handleEventSubmission(request, env, ctx) {
         }
 
         // Optional: Check session in KV (for revocation + risk scoring)
-        const clientIP = request.headers.get("CF-Connecting-IP") || "";
         const currentIPHash = await sha256(clientIP);
         let ipMismatch = false;
 
@@ -839,16 +880,12 @@ async function handleEventSubmission(request, env, ctx) {
         }
 
         // P1: IP mismatch → stricter rate limit (10/min instead of 30/min)
-        if (ipMismatch && env.RATE_LIMIT) {
-          const limited = await checkIPRateLimitStrict(env.RATE_LIMIT, clientIP, 10);
-          if (limited) {
-            return errorResponse(ctx, 429, "Rate limit exceeded (IP changed)");
-          }
+        if (ipMismatch && await rateLimitIfConfigured(env, clientIP, 10, "rl:events")) {
+          return errorResponse(ctx, 429, "Rate limit exceeded (IP changed)");
         }
 
       } else if (turnstileToken) {
         // Legacy path: Verify Turnstile directly
-        const clientIP = request.headers.get("CF-Connecting-IP") || "";
         if (!clientIP) {
           return errorResponse(ctx, 403, "Unable to verify request origin");
         }
@@ -863,15 +900,27 @@ async function handleEventSubmission(request, env, ctx) {
         }
 
         // Stricter rate limit for no-origin requests (30/min vs 10/min for scores)
-        if (env.RATE_LIMIT) {
-          const limited = await checkIPRateLimitStrict(env.RATE_LIMIT, clientIP, 30);
-          if (limited) {
-            return errorResponse(ctx, 429, "Rate limit exceeded");
-          }
+        if (await rateLimitIfConfigured(env, clientIP, 30, "rl:events")) {
+          return errorResponse(ctx, 429, "Rate limit exceeded");
         }
       } else {
         return errorResponse(ctx, 403, "Authentication required (X-Session-Token or X-Turnstile-Token)");
       }
+    }
+
+    const lengthHeader = request.headers.get("Content-Length");
+    if (lengthHeader) {
+      const lengthValue = parseInt(lengthHeader, 10);
+      if (!Number.isNaN(lengthValue) && lengthValue > 4096) {
+        return errorResponse(ctx, 413, "Event payload too large (max 4KB)");
+      }
+    }
+
+    const body = await request.json();
+    const bodyString = JSON.stringify(body);
+    const bodyBytes = new TextEncoder().encode(bodyString).length;
+    if (bodyBytes > 4096) {
+      return errorResponse(ctx, 413, "Event payload too large (max 4KB)");
     }
 
     // Validate required fields (browser_uuid is optional, worker provides it)
@@ -880,15 +929,11 @@ async function handleEventSubmission(request, env, ctx) {
         "Missing required fields: app_id, event_type, event_name");
     }
 
-    // Fix #4: Byte size limit (not character count)
-    const bodyBytes = new TextEncoder().encode(JSON.stringify(body)).length;
-    if (bodyBytes > 4096) {
-      return errorResponse(ctx, 413, "Event payload too large (max 4KB)");
-    }
-
     // Worker's cookie UUID is authoritative (prevents identity spoofing)
     // Fallback hierarchy: cookie (trustworthy) > client (migration) > random (new session)
     const effectiveUUID = ctx.cookieUUID || body.browser_uuid || crypto.randomUUID();
+
+    await incrementRouteMetric("events");
 
     // Transform to unified score format (Fix #1: namespaced game_id)
     const scorePayload = {
@@ -910,10 +955,7 @@ async function handleEventSubmission(request, env, ctx) {
       client_timestamp: body.timestamp_utc || new Date().toISOString()
     };
 
-    // Forward to backend /octile/scores
-    const backendOrigin = env.BACKEND_ORIGIN || "https://m.taleon.work.gd";
-    const backendURL = backendOrigin + "/octile/scores";
-
+    // Forward to backend /octile/scores (with CN fallback)
     const timestamp = Math.floor(Date.now() / 1000).toString(); // Seconds (match /scores behavior)
     const hmacPayload = JSON.stringify(scorePayload);
     let signature = "";
@@ -924,8 +966,8 @@ async function handleEventSubmission(request, env, ctx) {
     const headers = {
       "Content-Type": "application/json",
       "X-Player-UUID": effectiveUUID, // Worker-controlled
-      "X-Forwarded-For": request.headers.get("CF-Connecting-IP") || "",
-      "X-Real-IP": request.headers.get("CF-Connecting-IP") || "",
+      "X-Forwarded-For": clientIP,
+      "X-Real-IP": clientIP,
       "X-Worker-Signature": signature,
       "X-Worker-Timestamp": timestamp
     };
@@ -939,17 +981,13 @@ async function handleEventSubmission(request, env, ctx) {
       if (ctx.cf.timezone) headers["X-Geo-Timezone"] = ctx.cf.timezone;
     }
 
-    const response = await fetch(backendURL, {
+    const response = await fetchWithBackendFallback(env, "/scores", {
       method: "POST",
       headers,
       body: hmacPayload
     });
 
-    const responseData = await response.text();
-    return withCookieUUID(ctx, corsResponse(ctx, new Response(responseData, {
-      status: response.status,
-      headers: { "Content-Type": "application/json" }
-    })));
+    return finalizeResponse(ctx, response.clone());
 
   } catch (e) {
     console.error('Event submission error:', e);
@@ -965,7 +1003,7 @@ function normalizeOtaVersion(val) {
 
 function normalizeGameData(data) {
   if (typeof data !== 'object' || data === null) return {};
-  if (JSON.stringify(data).length > 3000) return { error: 'game_data_truncated' };
+  if (JSON.stringify(data).length > 3000) return {};
   return data;
 }
 
@@ -974,7 +1012,7 @@ function normalizeGameData(data) {
 // ---------------------------------------------------------------------------
 
 function buildForwardHeaders(request, ctx, opts = {}, geoData = null, uuidSource = null) {
-  const clientIP = request.headers.get("CF-Connecting-IP") || "";
+  const clientIP = getClientIP(request);
   const headers = {
     "User-Agent": request.headers.get("User-Agent") || "",
     "X-Forwarded-For": clientIP,
@@ -1008,8 +1046,7 @@ function buildForwardHeaders(request, ctx, opts = {}, geoData = null, uuidSource
   return headers;
 }
 
-function corsResponse(ctx, response) {
-  const headers = new Headers(response.headers);
+function setCorsHeaders(headers, ctx) {
   headers.set("Access-Control-Allow-Origin", ctx.corsOrigin);
   headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
   headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-App-Version, X-Player-UUID, X-Turnstile-Token, X-Session-Token");
@@ -1017,6 +1054,27 @@ function corsResponse(ctx, response) {
     headers.set("Access-Control-Allow-Credentials", "true");
   }
   headers.set("Access-Control-Expose-Headers", "X-Cookie-UUID");
+}
+
+function finalizeResponse(ctx, response, opts = { setCookie: true }) {
+  const headers = new Headers(response.headers);
+  setCorsHeaders(headers, ctx);
+  if (ctx.isNewCookie && opts.setCookie) {
+    headers.set("X-Cookie-UUID", ctx.cookieUUID);
+  }
+  if (ctx.isAllowedOrigin && ctx.isNewCookie && opts.setCookie) {
+    const isLocalhost = ctx.corsOrigin.startsWith("http://localhost") || ctx.corsOrigin.startsWith("http://127.0.0.1");
+    const cookieFlags = isLocalhost
+      ? "Path=/; HttpOnly; SameSite=Lax"
+      : "Path=/; HttpOnly; Secure; SameSite=None";
+    headers.append("Set-Cookie",
+      `${COOKIE_NAME}=${ctx.cookieUUID}; ${cookieFlags}; Max-Age=${COOKIE_MAX_AGE}`);
+  }
+  // Lightweight runtime metric: worker processing duration
+  try {
+    const durationMs = Date.now() - (ctx.startTime || Date.now());
+    headers.set("X-Worker-Latency-MS", String(durationMs));
+  } catch (_) {}
   return new Response(response.body, {
     status: response.status,
     headers,
@@ -1027,45 +1085,108 @@ function corsResponse(ctx, response) {
 // Cookie UUID helpers
 // ---------------------------------------------------------------------------
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function isValidUUID(uuid) {
-  // Validate UUID v4 format: 8-4-4-4-12 hex chars with hyphens
-  // Example: 550e8400-e29b-41d4-a716-446655440000
-  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  return typeof uuid === 'string' && uuid.length === 36 && uuidRegex.test(uuid);
+  return typeof uuid === 'string' && uuid.length === 36 && UUID_REGEX.test(uuid);
 }
 
 function getCookieUUID(request) {
   const cookieHeader = request.headers.get("Cookie") || "";
-  const match = cookieHeader.match(new RegExp("(?:^|;\\s*)" + COOKIE_NAME + "=([^;]+)"));
-  return match ? match[1] : null;
+  for (const cookie of cookieHeader.split(";")) {
+    const [name, ...valueParts] = cookie.trim().split("=");
+    if (name === COOKIE_NAME) {
+      return valueParts.join("=");
+    }
+  }
+  return null;
 }
 
-function withCookieUUID(ctx, response) {
-  if (!ctx.cookieUUID) return response;
-  const headers = new Headers(response.headers);
-  // Only send UUID header when we generated a new one (prevents Android localStorage overwrite)
-  if (ctx.isNewCookie) {
-    headers.set("X-Cookie-UUID", ctx.cookieUUID);
+function getClientIP(request) {
+  return request.headers.get("CF-Connecting-IP") || null;
+}
+
+function getMetricWindowKey(metric, date) {
+  const pad = n => String(n).padStart(2, "0");
+  const key = `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}`;
+  return new Request(`${METRIC_BASE_URL}${metric}:${key}`);
+}
+
+async function incrementRouteMetric(metric) {
+  const cache = caches.default;
+  const key = getMetricWindowKey(metric, new Date());
+  const existing = await cache.match(key);
+  const count = existing ? parseInt(await existing.text(), 10) || 0 : 0;
+  await cache.put(key, new Response(String(count + 1)), { expirationTtl: Math.ceil(METRIC_WINDOW_MS / 1000) + 30 });
+}
+
+async function getRouteMetricCounts(metric, windows = 3) {
+  const cache = caches.default;
+  const results = {};
+  const now = new Date();
+  for (let i = 0; i < windows; i += 1) {
+    const date = new Date(now.getTime() - i * METRIC_WINDOW_MS);
+    const key = getMetricWindowKey(metric, date);
+    const existing = await cache.match(key);
+    const count = existing ? parseInt(await existing.text(), 10) || 0 : 0;
+    results[date.toISOString().slice(0, 16).replace("T", " ")] = count;
   }
-  // Only set cookie for allowlisted origins (cookie is ignored on CORS * anyway)
-  // Only set when this is a new cookie (no existing octile_uid in request)
-  if (ctx.isAllowedOrigin && ctx.isNewCookie) {
-    const isLocalhost = ctx.corsOrigin.startsWith("http://localhost") || ctx.corsOrigin.startsWith("http://127.0.0.1");
-    const cookieFlags = isLocalhost
-      ? "Path=/; HttpOnly; SameSite=Lax"
-      : "Path=/; HttpOnly; Secure; SameSite=None";
-    headers.append("Set-Cookie",
-      `${COOKIE_NAME}=${ctx.cookieUUID}; ${cookieFlags}; Max-Age=${COOKIE_MAX_AGE}`);
+  return results;
+}
+
+// Optional: push aggregated metrics to an external sink if configured.
+async function pushMetricsIfConfigured(env, metrics) {
+  if (!env || !env.METRICS_PUSH_URL) return;
+  try {
+    await fetch(env.METRICS_PUSH_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Metrics-Secret": env.METRICS_SECRET || "",
+      },
+      body: JSON.stringify(metrics),
+    });
+  } catch (e) {
+    console.error('[Metrics] push failed:', e);
   }
-  return new Response(response.body, {
-    status: response.status,
-    headers,
+}
+
+async function handleMetrics(env, ctx) {
+  const secret = env.METRICS_SECRET;
+  const provided = ctx.requestHeaders?.get("X-Metrics-Secret");
+  if (!secret || secret !== provided) {
+    return errorResponse(ctx, 403, "Forbidden");
+  }
+
+  const metrics = {};
+  const names = ["requests", "proxy", "auth", "sessions", "health", "errors", "scores", "events"];
+  for (const name of names) {
+    try {
+      metrics[name] = await getRouteMetricCounts(name, 3);
+    } catch (e) {
+      console.error('[Metrics] Failed to read', name, e);
+      metrics[name] = {};
+    }
+  }
+
+  // Fire-and-forget: push metrics to external sink if configured.
+  // Catch any promise rejection so it does not affect the response.
+  pushMetricsIfConfigured(env, metrics).catch((e) => {
+    console.error('[Metrics] push failed:', e);
   });
+
+  return finalizeResponse(ctx, new Response(JSON.stringify(metrics), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  }), { setCookie: false });
 }
 
-function errorResponse(ctx, status, detail) {
-  return withCookieUUID(ctx, corsResponse(ctx, new Response(JSON.stringify({ detail }), {
+async function errorResponse(ctx, status, detail) {
+  try {
+    await incrementRouteMetric("errors");
+  } catch (_) {}
+  return finalizeResponse(ctx, new Response(JSON.stringify({ detail }), {
     status,
     headers: { "Content-Type": "application/json" },
-  })));
+  }), { setCookie: false });
 }
