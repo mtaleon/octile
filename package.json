@@ -2,7 +2,9 @@
   "scripts": {
     "build": "./scripts/build.sh",
     "dev": "./scripts/build.sh --serve",
-    "watch": "./scripts/build.sh --watch"
+    "watch": "./scripts/build.sh --watch",
+    "validate-worker": "node workers/octile-proxy/validate-finalize-response.mjs",
+    "validate-worker-metrics": "node workers/octile-proxy/validate-metrics-route.mjs"
   },
   "dependencies": {
     "puppeteer": "^24.40.0"
