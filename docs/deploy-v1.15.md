@@ -132,6 +132,18 @@ wrangler secret put FORCE_REASON
 # Enter: "Critical security update"
 ```
 
+### Optional: Configure metrics access and forwarding
+
+```bash
+wrangler secret put METRICS_SECRET
+# Enter: a strong shared secret for GET /metrics
+
+wrangler secret put METRICS_PUSH_URL
+# Enter: the endpoint that will receive pushed metrics payloads
+```
+
+The worker will POST the same JSON payload returned by `/metrics` to `METRICS_PUSH_URL` when the route is accessed successfully. The payload is an object of route names to recent time-window counts.
+
 ---
 
 ## Step 5: Restart Backend (again, after DB migrations)
