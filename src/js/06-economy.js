@@ -1066,6 +1066,7 @@ function renderDailyChallengeCard() {
   // TODO: Re-enable Steam check before release
   // if (!window.steam || !_feature('daily_challenge')) return;
   if (!_feature('daily_challenge')) return;
+  if (!localStorage.getItem('octile_onboarded')) return;
 
   // Only now render content + show card
   el.style.display = '';

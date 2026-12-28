@@ -519,7 +519,11 @@ function renderWorldHub() {
       break;
     }
   }
-  if (resumeLevel) {
+  if (!localStorage.getItem("octile_onboarded")) {
+    resumeBtn.innerHTML = '\u25B6 繼續新手村';
+    resumeBtn.style.display = '';
+    resumeBtn.onclick = () => startVillage(1);
+  } else if (resumeLevel) {
     const slot = getLevelProgress(resumeLevel) + 1;
     resumeBtn.innerHTML = '\u25B6 ' + t('wp_resume').replace('{level}', t('level_' + resumeLevel)).replace('{n}', slot);
     // Add last played time if available
