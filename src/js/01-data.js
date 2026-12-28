@@ -10,6 +10,28 @@ function getEffectivePuzzleCount() { return _appConfig.puzzleSet === 11378 ? 113
 // Puzzle cell cache (puzzle_number -> [6 cell indices])
 const _puzzleCache = {};
 
+// --- Beginner village: 5 levels, hardcoded, offline ---
+// Grey cells [g1, g2a, g2b, g3a, g3b, g3c], same board all 5 levels
+const VILLAGE_CELLS = [2, 0, 1, 5, 6, 7];
+// Piece order: red1,red2,white1,white2,blue1,blue2,yel1,yel2
+const VILLAGE = [
+  { placed: 254, rotated: 0, text: '把這塊拖進去' },
+  { placed: 254, rotated: 1, text: '方向不對？點它一下會轉' },
+  { placed: 250, rotated: 4, text: '看形狀，找位置' },
+  { placed: 240, rotated: 3, text: '放錯了？拖出來重放' },
+  { placed: 0,   rotated: 0, text: '填滿它' },
+];
+let _villageLevel = 0; // 0 = not in village, 1-5 = current
+
+function startVillage(level) {
+  _villageLevel = level || 1;
+  _isDailyChallenge = false;
+  _dailyChallengeLevel = null;
+  _dailyDate = null;
+  currentLevel = null;
+  startGame(0); // puzzle 0 = village board
+}
+
 // Get puzzle cells: FullPack → API → MiniPack → fallback
 async function getPuzzleCells(puzzleNumber) {
   if (_puzzleCache[puzzleNumber]) return _puzzleCache[puzzleNumber];
@@ -785,6 +807,17 @@ function advanceLevelProgress() {
 
 function updateLevelNav() {
   const nav = document.getElementById('level-nav');
+  if (_villageLevel) {
+    document.getElementById('action-bar').style.display = '';
+    nav.style.display = '';
+    document.getElementById('level-label').textContent =
+      '🌱 新手村 ' + _villageLevel + ' / 5';
+    document.getElementById('level-prev').style.display = 'none';
+    document.getElementById('level-next').style.display = 'none';
+    return;
+  }
+  document.getElementById('level-prev').style.display = '';
+  document.getElementById('level-next').style.display = '';
   // Show level nav only during active gameplay
   if (!currentLevel || !document.body.classList.contains('in-game')) {
     nav.style.display = 'none';

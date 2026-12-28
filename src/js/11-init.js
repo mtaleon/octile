@@ -922,5 +922,10 @@ window.clearGameStateAndReload = function() {
 
 // Service worker registration (skip in Electron — local files, Steam handles updates)
 if ('serviceWorker' in navigator && !_isElectron) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+    navigator.serviceWorker.getRegistrations()
+      .then(rs => rs.forEach(r => r.unregister()));
+  } else {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 }

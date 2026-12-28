@@ -716,6 +716,25 @@ function checkWin() {
   clearInterval(timerInterval);
   dismissAllHints();
 
+  // --- Beginner village: no stats, no energy, no score ---
+  if (_villageLevel) {
+    playSound('win'); haptic([50, 30, 50]);
+    spawnConfetti();
+    if (_villageLevel < 5) {
+      // showSimpleToast('🌱', '完成了！新手村 ' + (_villageLevel + 1) + ' / 5', 2000);
+      _villageLevel++;
+      setTimeout(() => resetGame(0), 1400);
+    } else {
+      // Graduated
+      localStorage.setItem('octile_onboarded', '1');
+      _villageLevel = 0;
+      showSimpleToast('🎓', '出村了！', 2500);
+      setLevelProgress('easy', Math.max(getLevelProgress('easy'), 1));
+      setTimeout(() => startLevel('easy'), 1600);
+    }
+    return;
+  }
+
   // Mark onboarding complete after first ever win
   if (!localStorage.getItem('octile_onboarded')) {
     localStorage.setItem('octile_onboarded', '1');
@@ -1034,6 +1053,7 @@ async function _showDemoCTA() {
 }
 
 async function nextPuzzle() {
+  if (_villageLevel) return;
   if (_feature('energy') && !hasEnoughEnergy()) {
     document.getElementById('win-overlay').classList.remove('show');
     clearConfetti();
@@ -1296,6 +1316,7 @@ async function resetGame(puzzleNumber) {
   _placementOrder = [];
   if (puzzleNumber === undefined) puzzleNumber = currentPuzzleNumber;
   await loadPuzzle(puzzleNumber);
+  if (_villageLevel) applyVillage();
   renderBoard();
   renderPool();
   updateHintBtn();

@@ -92,10 +92,54 @@ function getColorForCell(r, c) {
   const p = getPieceById(pid);
   return p ? p.color : null;
 }
+function _rotate90(shape) {
+  return shape[0].map((_, c) => shape.map(r => r[c]).reverse());
+}
+
+function applyVillage() {
+  const lv = VILLAGE[_villageLevel - 1];
+  if (!lv) return;
+  // Solve once, same way hint does
+  const greyBoard = Array.from({ length: 8 }, () => Array(8).fill(null));
+  for (let r = 0; r < 8; r++)
+    for (let c = 0; c < 8; c++)
+      if (board[r][c] && board[r][c].startsWith('grey'))
+        greyBoard[r][c] = board[r][c];
+  currentSolution = solvePuzzle(greyBoard);
+  if (!currentSolution) return;
+
+  pieces.filter(p => !p.auto).forEach((p, idx) => {
+    if (lv.placed & (1 << idx)) {
+      // Pre-place at solution position
+      const cells = [];
+      for (let r = 0; r < 8; r++)
+        for (let c = 0; c < 8; c++)
+          if (currentSolution[r][c] === p.id) cells.push([r, c]);
+      const minR = Math.min(...cells.map(c => c[0]));
+      const minC = Math.min(...cells.map(c => c[1]));
+      const maxR = Math.max(...cells.map(c => c[0]));
+      const maxC = Math.max(...cells.map(c => c[1]));
+      const shape = Array.from({ length: maxR - minR + 1 },
+        () => Array(maxC - minC + 1).fill(0));
+      for (const [r, c] of cells) shape[r - minR][c - minC] = 1;
+      p.currentShape = shape;
+      p.placed = true;
+      p.boardR = minR;
+      p.boardC = minC;
+      placePiece(shape, minR, minC, p.id);
+    } else if (lv.rotated & (1 << idx)) {
+      p.currentShape = _rotate90(p.currentShape);
+    }
+  });
+  showSimpleToast('🌱', '新手村 ' + _villageLevel + ' / 5：' + lv.text, 7000);
+  updateLevelNav();
+}
 
 // Load a puzzle by number (1-based)
 async function loadPuzzle(puzzleNumber) {
-  const cellIndices = await getPuzzleCells(puzzleNumber);
+  const cellIndices = puzzleNumber === 0
+    ? VILLAGE_CELLS
+    : await getPuzzleCells(puzzleNumber);
   // cellIndices: [g1, g2a, g2b, g3a, g3b, g3c]
   const greyCells = {
     grey1: [cellIndices[0]],

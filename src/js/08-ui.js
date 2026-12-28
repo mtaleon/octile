@@ -6,6 +6,10 @@ function showSimpleToast(icon, text, duration) {
   toast.querySelector('.toast-label').textContent = '';
   toast.querySelector('.toast-name').textContent = text;
   toast.classList.add('show');
+  toast.style.background = 'rgba(22,33,62,0.96)';
+  toast.style.opacity = '1';
+  toast.style.display = 'flex';
+  toast.style.alignItems = 'center';
   if (achieveToastTimer) clearTimeout(achieveToastTimer);
   achieveToastTimer = setTimeout(function() { toast.classList.remove('show'); achieveToastTimer = null; }, duration || 3500);
 }
@@ -24,7 +28,7 @@ function dismissSplash() {
     // First-time user: skip welcome panel, jump straight into Easy #1
     if (!localStorage.getItem('octile_onboarded')) {
       if (!_levelTotals.easy) _levelTotals = {..._getOfflineTotals()};
-      startLevel('easy');
+      startVillage(1);   // was: startLevel('easy')
     }
   }, 600);
 }
@@ -67,7 +71,7 @@ function showWelcomeState() {
 }
 
 function startGame(puzzleNumber) {
-  if (_feature('energy') && !_isDailyChallenge && !hasEnoughEnergy()) { showEnergyModal(true); return; }
+  if (_feature('energy') && !_isDailyChallenge && !_villageLevel && !hasEnoughEnergy()) { showEnergyModal(true); return; }
   const welcome = document.getElementById('welcome-panel');
   if (welcome && !welcome.classList.contains('hidden')) {
     welcome.classList.add('anim-out');
@@ -274,7 +278,7 @@ function dismissAllHints() {
 
 // Step 1: First puzzle — "Fill the board" + "Tap a tile"
 function tutStep1_FillBoard() {
-  if (_getTutStep() >= 1 || gameOver || !gameStarted) return;
+  if (_villageLevel || _getTutStep() >= 1 || gameOver || !gameStarted) return;
   var board = document.getElementById('board-container');
   showHintTooltip(t('tut_fill_board'), board, 'tut1', 8000);
   tutorialTimeouts.push(setTimeout(function() {
@@ -294,7 +298,7 @@ function tutStep1_Complete() {
 
 // Step 2: Rotation — shown on puzzle #2 when player taps a selected piece
 function tutStep2_Rotate() {
-  if (_getTutStep() !== 1 || gameOver || !gameStarted) return;
+  if (_villageLevel || _getTutStep() !== 1 || gameOver || !gameStarted) return;
   var pool = document.getElementById('pool-section');
   showHintTooltip(t('tut_rotate'), pool, 'tut2', 8000);
   _setTutStep(2);
