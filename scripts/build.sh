@@ -102,6 +102,14 @@ fi
 # 4. Copy manifest entries from src/web/ to dist/web/
 copy_manifest
 
+# 4.5 Auto-bump CACHE_NAME from content hash (no manual bump)
+if [ -f "$DIST/sw.js" ]; then
+  CACHE_HASH=$(cat "$DIST/app.min.js" "$DIST/index.html" "$DIST/style.css" "$DIST/themes.css" "$DIST/translations.json" 2>/dev/null | python3 -c "import sys,hashlib; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest()[:12])")
+  sed -i.bak "s/const CACHE_NAME = '[^']*';/const CACHE_NAME = 'octile-${CACHE_HASH}';/" "$DIST/sw.js"
+  rm -f "$DIST/sw.js.bak"
+  echo "  CACHE_NAME → octile-${CACHE_HASH}"
+fi
+
 # 5. Inject version from version.json → app.js (single source of truth)
 if [ -f "src/web/version.json" ]; then
   VER_CODE=$(python3 -c "import json; print(json.load(open('src/web/version.json'))['versionCode'])" 2>/dev/null || true)
@@ -133,9 +141,9 @@ if pkg.get('version') != '$APP_VER':
 fi
 
 echo "Done. Output in $DIST/"
-if [ $WATCH -eq 0 ]; then
-  echo "Remember to bump CACHE_NAME in sw.js if deploying."
-fi
+# if [ $WATCH -eq 0 ]; then
+#   echo "Remember to bump CACHE_NAME in sw.js if deploying."
+# fi
 
 # --- Watch + Serve ---
 
