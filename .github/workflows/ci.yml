@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'ota/**'
       - 'scripts/**'
       - '.github/workflows/**'
 
@@ -28,3 +29,32 @@ jobs:
           node-version: '20'
       - run: ./scripts/build.sh
       - run: ./scripts/verify-bundle.sh
+      
+  deploy:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: ./scripts/build.sh
+      - name: Prepare Pages site
+        run: |
+          mkdir -p dist/web/ota
+          cp ota/*.zip dist/web/ota/
+          ls -l dist/web/version.json dist/web/ota/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/web
+      - id: deployment
+        uses: actions/deploy-pages@v4
