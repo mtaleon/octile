@@ -416,7 +416,6 @@ function renderWorldHub() {
       '</div>' +
       '<div class="world-details">' +
         '<div class="world-name">' + t('world_' + level) + '</div>' +
-        '<div class="world-subtitle">' + t('level_' + level) + '</div>' +
         '<div class="world-counts">' + statusText + '</div>' +
         '<div class="world-bar"><div class="world-fill" style="width:' + pct.toFixed(1) + '%;background:' + color + '"></div></div>' +
         '<div class="world-pct" style="color:' + color + '">' + Math.floor(pct) + '%</div>' +

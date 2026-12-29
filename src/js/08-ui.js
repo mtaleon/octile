@@ -119,6 +119,7 @@ async function revealGame(puzzleNumber) {
   }, 500);
 
   await resetGame(puzzleNumber);
+  trackLevelStart(puzzleNumber);
   updateLevelNav();
   // Hide restart and hint buttons for daily challenge (fairness: one attempt, no hints)
   // Electron D1: always hide hint button
@@ -180,6 +181,7 @@ async function revealGame(puzzleNumber) {
 }
 
 function returnToWelcome() {
+  trackLevelAbandon();
   _isDailyChallenge = false;
   _dailyChallengeLevel = null;
   _dailyDate = null;

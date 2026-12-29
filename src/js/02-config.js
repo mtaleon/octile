@@ -17,6 +17,25 @@ function _versionLine() {
   return parts.join(' · ');
 }
 
+function _platformTag() {
+  try {
+    if (typeof _isDemoMode !== 'undefined' && _isDemoMode) return 'electron-demo';
+    if (typeof _isElectron !== 'undefined' && _isElectron) return 'electron';
+    if (window.OctileBridge) return 'android';
+    if (/android/i.test(navigator.userAgent)) return 'android-web';
+    if (/iphone|ipad/i.test(navigator.userAgent)) return 'ios-web';
+    if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) return 'pwa';
+  } catch(e) {}
+  return 'web';
+}
+function _otaVersionCode() {
+  var v = (typeof _appConfig !== 'undefined' && _appConfig.otaVersion) || null;
+  v = parseInt(v, 10); return isNaN(v) ? null : v;
+}
+function _nativeVersionCode() {
+  try { return JSON.parse(OctileBridge.getDeviceInfo()).versionCode || null; } catch(e) { return null; }
+}
+
 // --- Send X-App-Version + credentials on all API calls ---
 var _origFetch = window.fetch;
 window.fetch = function(url, opts) {

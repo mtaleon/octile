@@ -279,6 +279,7 @@ async function flushScoreQueue() {
 }
 
 async function submitScore(puzzleNumber, resolveTime) {
+  trackLevelSolved();
   const moves = encodeMoveLog();
   const myUUID = getBrowserUUID();
   const entry = {
@@ -288,6 +289,10 @@ async function submitScore(puzzleNumber, resolveTime) {
     solution: encodeSolution(),
     moves: moves || undefined,
     timestamp_utc: new Date().toISOString(), // legacy: keeps compat with old server
+    platform: _platformTag(),
+    ota_version_code: _otaVersionCode(),
+    app_version_code: (typeof APP_VERSION_CODE !== 'undefined') ? APP_VERSION_CODE : null,
+    native_version_code: _nativeVersionCode(),
   };
   if (_serverDataVersion) entry.data_version = _serverDataVersion;
   if (_isDailyChallenge) { entry.daily_challenge = true; entry.daily_date = _dailyDate; }
@@ -316,6 +321,49 @@ async function submitScore(puzzleNumber, resolveTime) {
     saveScoreQueue(queue);
   }
 }
+
+// --- Abandon-rate telemetry via Worker /events (shape-guarded server-side) ---
+let _evtActive = null; // {puzzle, level, slot, startedAt}
+function _sendEvent(eventName, a) {
+  try {
+    fetch(WORKER_URL + '/events', {
+      method: 'POST',
+      headers: (function(){ var h = { 'Content-Type': 'application/json' };
+        try { var t = getTurnstileToken(); if (t) h['X-Turnstile-Token'] = t; } catch(e) {}
+        return h; })(),
+      credentials: 'include',
+      keepalive: true,
+      body: JSON.stringify({
+        app_id: 'octile', event_type: 'level', event_name: eventName,
+        platform: _platformTag(),
+        browser_uuid: getBrowserUUID(),
+        timestamp_utc: new Date().toISOString(),
+        event_props: {
+          level: a.level, slot: a.slot, puzzle_number: a.puzzle,
+          elapsed_sec: Math.round((Date.now() - a.startedAt) / 1000),
+          moves: (typeof _moveLog !== 'undefined') ? _moveLog.length : 0,
+          ota_version: _otaVersionCode(),
+        },
+      }),
+    }).catch(function(){});
+  } catch(e) {}
+}
+function trackLevelStart(puzzleNumber) {
+  trackLevelAbandon(); // previous unsolved game counts as abandoned
+  const level = (typeof currentLevel !== 'undefined' && currentLevel) ||
+                (typeof _dailyChallengeLevel !== 'undefined' ? _dailyChallengeLevel : null);
+  if (!level) { _evtActive = null; return; }
+  _evtActive = { puzzle: puzzleNumber, level: level,
+                 slot: (typeof currentSlot !== 'undefined') ? currentSlot : null,
+                 startedAt: Date.now() };
+  _sendEvent('level_start', _evtActive);
+}
+function trackLevelAbandon() {
+  if (!_evtActive) return;
+  const a = _evtActive; _evtActive = null;
+  _sendEvent('level_abandon', a);
+}
+function trackLevelSolved() { _evtActive = null; }
 
 async function checkRank1(puzzleNumber) {
   try {
