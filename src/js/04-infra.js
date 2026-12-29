@@ -350,11 +350,13 @@ function _sendEvent(eventName, a) {
 }
 function trackLevelStart(puzzleNumber) {
   trackLevelAbandon(); // previous unsolved game counts as abandoned
-  const level = (typeof currentLevel !== 'undefined' && currentLevel) ||
+  const village = (typeof _villageLevel !== 'undefined' && _villageLevel) ? _villageLevel : null;
+  const level = village ? 'village' :
+                (typeof currentLevel !== 'undefined' && currentLevel) ||
                 (typeof _dailyChallengeLevel !== 'undefined' ? _dailyChallengeLevel : null);
   if (!level) { _evtActive = null; return; }
   _evtActive = { puzzle: puzzleNumber, level: level,
-                 slot: (typeof currentSlot !== 'undefined') ? currentSlot : null,
+                 slot: village || ((typeof currentSlot !== 'undefined') ? currentSlot : null),
                  startedAt: Date.now() };
   _sendEvent('level_start', _evtActive);
 }
