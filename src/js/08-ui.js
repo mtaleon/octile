@@ -28,7 +28,7 @@ function dismissSplash() {
     // First-time user: skip welcome panel, jump straight into Easy #1
     if (!localStorage.getItem('octile_onboarded')) {
       if (!_levelTotals.easy) _levelTotals = {..._getOfflineTotals()};
-      startVillage(1);   // was: startLevel('easy')
+      startVillage();   // was: startLevel('easy')
     }
   }, 600);
 }

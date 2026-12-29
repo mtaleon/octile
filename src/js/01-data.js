@@ -24,7 +24,7 @@ const VILLAGE = [
 let _villageLevel = 0; // 0 = not in village, 1-5 = current
 
 function startVillage(level) {
-  _villageLevel = level || 1;
+  _villageLevel = level || _villageLevel || 1;
   _isDailyChallenge = false;
   _dailyChallengeLevel = null;
   _dailyDate = null;
@@ -522,7 +522,7 @@ function renderWorldHub() {
   if (!localStorage.getItem("octile_onboarded")) {
     resumeBtn.innerHTML = '\u25B6 繼續新手村';
     resumeBtn.style.display = '';
-    resumeBtn.onclick = () => startVillage(1);
+    resumeBtn.onclick = () => startVillage();
   } else if (resumeLevel) {
     const slot = getLevelProgress(resumeLevel) + 1;
     resumeBtn.innerHTML = '\u25B6 ' + t('wp_resume').replace('{level}', t('level_' + resumeLevel)).replace('{n}', slot);
