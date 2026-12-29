@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'com.octile.app'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.octile.app"
         minSdk 24
-        targetSdk 35
-        versionCode 24
-        versionName "1.16.0"
+        targetSdk 36
+        versionCode 25
+        versionName "1.16.1"
     }
 
     signingConfigs {
