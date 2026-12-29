@@ -709,6 +709,9 @@ function renderPuzzlePage(level, chapterIdx, subPage) {
           try {
             const data = await fetchLevelPuzzle(level, slot);
             currentPuzzleNumber = data.puzzle_number;
+            _isDailyChallenge = false;
+            _dailyChallengeLevel = null;
+            _dailyDate = null;
             startGame(currentPuzzleNumber);
           } catch (e) {
             console.warn('[Octile] Puzzle fetch failed:', e.message);
@@ -754,6 +757,9 @@ function renderPuzzlePage(level, chapterIdx, subPage) {
       try {
         const data = await fetchLevelPuzzle(level, nextSlot);
         currentPuzzleNumber = data.puzzle_number;
+        _isDailyChallenge = false;
+        _dailyChallengeLevel = null;
+        _dailyDate = null;
         startGame(currentPuzzleNumber);
       } catch (e) {
         console.warn('[Octile] Puzzle fetch failed:', e.message);
