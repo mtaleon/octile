@@ -2,7 +2,7 @@
   "versionCode": 25,
   "versionName": "2.0.0",
   "playStoreVersionCode": 11,
-  "otaVersionCode": 27,
+  "otaVersionCode": 28,
   "minVersionCode": 0,
   "forceReason": "",
   "enforceAfter": "",
@@ -13,6 +13,6 @@
     "en": "Pure puzzle experience — no meta systems, just you and the board.",
     "zh": "純粹解謎體驗——沒有額外系統，只有你和棋盤。"
   },
-  "bundleUrl": "https://app.octile.eu.cc/ota/bundle-v27.zip",
-  "bundleHash": "sha256:ee8d452008a5476c4774bc08a58388d4cfcca773f9482b202a306fe8b0ddfef7"
+  "bundleUrl": "https://app.octile.eu.cc/ota/bundle-v28.zip",
+  "bundleHash": "sha256:5013da6ceab90d70c12686012efe4ebbebab59c2e62eaf9716e83d86045d7a28"
 }

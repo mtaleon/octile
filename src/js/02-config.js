@@ -5,6 +5,15 @@ PUZZLE_API = WORKER_URL + '/puzzle/';
 var SITE_URL = 'https://app.octile.eu.cc/';
 const APP_VERSION_CODE = 24;
 const APP_VERSION_NAME = '2.0.0';
+function _versionLine() {
+  var play = null;
+  try { play = JSON.parse(OctileBridge.getDeviceInfo()).versionCode; } catch(e) {}
+  var ota = (typeof _appConfig !== 'undefined' && _appConfig.otaVersion) || null;
+  var parts = ['v' + APP_VERSION_NAME];
+  if (play) parts.push('Play ' + play);
+  parts.push('OTA ' + (ota || '—'));
+  return parts.join(' · ');
+}
 
 // --- Send X-App-Version + credentials on all API calls ---
 var _origFetch = window.fetch;

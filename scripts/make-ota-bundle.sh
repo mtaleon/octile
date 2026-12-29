@@ -27,6 +27,14 @@ for f in index.html app.min.js; do
   fi
 done
 
+# Stamp OTA version into bundle config
+python3 -c "
+import json
+p='dist/web/config.json'; d=json.load(open(p))
+d['otaVersion']=${VERSION}
+json.dump(d, open(p,'w'), ensure_ascii=False, indent=2)
+"
+
 # Files to include in OTA bundle (from manifest, excluding directories)
 OTA_FILES="index.html app.min.js style.css themes.css translations.json config.json privacy.html terms.html help.html feedback.html sw.js favicon.svg"
 
