@@ -6,6 +6,8 @@ var SITE_URL = 'https://app.octile.eu.cc/';
 const APP_VERSION_CODE = 24;
 const APP_VERSION_NAME = '2.0.0';
 function _versionLine() {
+  // Native + OTA versions are Android-only; other platforms show web version
+  if (!window.OctileBridge) return 'v' + APP_VERSION_NAME;
   var play = null;
   try { play = JSON.parse(OctileBridge.getDeviceInfo()).versionCode; } catch(e) {}
   var ota = (typeof _appConfig !== 'undefined' && _appConfig.otaVersion) || null;
