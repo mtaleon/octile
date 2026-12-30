@@ -37,13 +37,12 @@
 - [x] ENERGY_RESTORE_COST=50 入口移除（體力不賣）
 - [x] Hint 免費 3 次/天 vs 30 鑽：免費管道留多少未定
 - [x] 鑽石同步 MAX 合併（09-auth 1044/1145/1175）花掉會復活
-- [ ] 07-game:474 送後台 diamonds 仍是 1+chapterBonus
-- [ ] blockUnsolved 與付費鎖並存邏輯
+- [x] 07-game 獎勵顯示統一 _diamondsEarned（92e8a79）
+- [x] blockUnsolved 世界內順序鎖、world_lock 管購買，兩層分工；flag 讀取層修好（abd0278）
 - [ ] Steam 上架前全掃 demo（DEMO_LEVEL_CAPS/_isDemoMode 只影響 Electron，Android 世界鎖另計）
-- [ ] paid_themes flag 意義重定
-- [ ] diamond_multiplier / happy hours 去留
-- [ ] isLevelUnlocked 改讀 entitlement（購買/d鑽石 flag），
-      每日任務池 unlocked 邏輯同步改
+- [x] paid_themes：關=藏付費主題、開=顯示鎖+鑽石買，邏輯通
+- [x] diamond_multiplier 先關（現況即關）；happy hours 定時 FOMO 與體力善意反向，上線前改適當獎勵
+- [x] isLevelUnlocked 讀 entitlement（world_lock 時）；每日任務池同步改
 - [x] DC 的 FullPack guard 拿掉（bc9ba76）
 - [ ] FullPack 假設盤點：01-data 18處、06-economy 1處、07-game 1處
       分類：多餘的門拿掉 / 需 pack 改 fallback / 解鎖判定統一
