@@ -732,7 +732,11 @@
     "unlock_diamonds_short": "{cost} 💎 to unlock, {short} short",
     "unlock_restore": "Restore purchases",
     "unlock_done": "Unlocked!",
-    "shop_unavailable": "Purchases are available in the Android app."
+    "shop_unavailable": "Purchases are available in the Android app.",
+    "shop_title": "Shop",
+    "shop_balance": "You have {balance} 💎",
+    "shop_diamonds": "{amount} 💎 · {price}",
+    "shop_owned_all": "All worlds unlocked ✓"
   },
   "zh": {
     "lang_btn": "EN",
@@ -1464,6 +1468,10 @@
     "unlock_diamonds_short": "{cost} 💎 解鎖，還差 {short}",
     "unlock_restore": "還原購買",
     "unlock_done": "已解鎖！",
-    "shop_unavailable": "購買功能在 Android App 裡。"
+    "shop_unavailable": "購買功能在 Android App 裡。",
+    "shop_title": "商店",
+    "shop_balance": "你有 {balance} 💎",
+    "shop_diamonds": "{amount} 💎 · {price}",
+    "shop_owned_all": "全部世界已解鎖 ✓"
   }
 }

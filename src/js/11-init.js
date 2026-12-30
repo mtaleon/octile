@@ -835,6 +835,9 @@ _steamConfigReady.then(() => Promise.all([_initPacks(), fetchLevelTotals(), refr
     if (_fel && !_feature(_featureDisplayMap[_fi][0])) _fel.style.display = 'none';
   }
   // EXP display: hidden when diamonds (economy) is off
+  var _diaEl = document.getElementById('diamond-display');
+  if (_diaEl && _feature('diamonds')) { _diaEl.style.cursor = 'pointer';
+    _diaEl.onclick = function() { if (typeof showShopModal === 'function') showShopModal(); }; }
   var _expEl = document.getElementById('exp-display');
   if (_expEl && !_feature('diamonds')) _expEl.style.display = 'none';
   // Nav buttons: hide based on features

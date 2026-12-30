@@ -260,7 +260,14 @@ window.onBillingPurchase = function(productId, token, orderId) {
   }).then(function(r) { return r.json(); }).then(function(d) {
     if (d.status !== 'granted' && d.status !== 'already') return;
     if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('purchase_success', { product_id: productId });
-    if (productId === 'world_all') localStorage.setItem('octile_unlock_all', '1');
+    if (productId === 'world_all') {
+      if (localStorage.getItem('octile_unlock_all') !== '1') {
+        var owned = ['medium','hard','hell'].filter(function(w){
+          return localStorage.getItem('octile_unlock_' + w) === '1'; }).length;
+        if (owned > 0) addDiamonds(owned * 1500);
+      }
+      localStorage.setItem('octile_unlock_all', '1');
+    }
     else if (productId.indexOf('world_') === 0)
       localStorage.setItem('octile_unlock_' + productId.slice(6), '1');
     else if (d.status === 'granted' && d.diamonds > 0) addDiamonds(d.diamonds);
@@ -307,6 +314,39 @@ function showUnlockModal(level) {
       text: t('unlock_buy_world').replace('{level}', t('level_' + level))
         .replace('{price}', _shopPrice(item.productId, item.priceUsd)),
       action: function() { buyProduct(item.productId); }
+    },
+    links: links
+  });
+}
+
+function showShopModal() {
+  if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('shop_view', { level: 'shop' });
+  var shop = _cfg('shop', {});
+  var worlds = shop.worlds || {}, packs = shop.diamonds || [];
+  var allOwned = localStorage.getItem('octile_unlock_all') === '1';
+  var links = [];
+  packs.forEach(function(pack) {
+    links.push({ text: t('shop_diamonds').replace('{amount}', pack.amount.toLocaleString())
+      .replace('{price}', _shopPrice(pack.productId, pack.priceUsd)),
+      action: function() { buyProduct(pack.productId); } });
+  });
+  ['medium','hard','hell'].forEach(function(w) {
+    if (allOwned || !worlds[w] || isWorldOwned(w)) return;
+    links.push({ text: t('unlock_buy_world').replace('{level}', t('level_' + w))
+      .replace('{price}', _shopPrice(worlds[w].productId, worlds[w].priceUsd)),
+      action: function() { buyProduct(worlds[w].productId); } });
+  });
+  links.push({ text: t('unlock_restore'), action: function() {
+    if (window.OctileBridge && OctileBridge.billingRestore) OctileBridge.billingRestore();
+  }});
+  showRewardModal({
+    title: t('shop_title'),
+    reason: allOwned ? t('shop_owned_all')
+      : t('shop_balance').replace('{balance}', getDiamonds().toLocaleString()),
+    hideRewards: true,
+    primary: allOwned || !worlds.all ? { text: t('reward_continue') } : {
+      text: t('unlock_buy_all').replace('{price}', _shopPrice(worlds.all.productId, worlds.all.priceUsd)),
+      action: function() { buyProduct(worlds.all.productId); }
     },
     links: links
   });
