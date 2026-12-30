@@ -171,7 +171,7 @@ function renderThemeGrid() {
           setTheme(id);
           document.getElementById('settings-modal').classList.add('show');
           renderThemeGrid();
-        });
+        }, 'theme:' + id);
         return;
       }
       setTheme(id);
@@ -356,7 +356,7 @@ document.getElementById('level-next').addEventListener('click', () => {
     showDiamondPurchase(t('unlock_puzzle_name'), UNLOCK_PUZZLE_DIAMOND_COST, () => {
       setLevelProgress(currentLevel, nextSlot - 1);
       goLevelSlot(nextSlot);
-    });
+    }, 'unlock_puzzle:' + currentLevel + ':' + nextSlot);
     return;
   }
   goLevelSlot(nextSlot);

@@ -437,8 +437,10 @@ function updateDiamondDisplay() {
 
 // --- Diamond Purchase Confirmation Dialog ---
 let _dpOnConfirm = null;
-function showDiamondPurchase(itemName, cost, onConfirm) {
+let _dpReason = 'spend';
+function showDiamondPurchase(itemName, cost, onConfirm, reason) {
   _dpOnConfirm = onConfirm;
+  _dpReason = reason || 'spend';
   const balance = getDiamonds();
   document.getElementById('dp-title').textContent = t('dp_title');
   document.getElementById('dp-item-name').textContent = itemName;
@@ -458,7 +460,7 @@ function showDiamondPurchase(itemName, cost, onConfirm) {
   document.getElementById('dp-cancel').textContent = t('dp_cancel');
   confirmBtn.textContent = t('dp_confirm');
   confirmBtn.onclick = () => {
-    addDiamonds(-cost, 'spend');
+    addDiamonds(-cost, _dpReason);
     document.getElementById('diamond-purchase-modal').classList.remove('show');
     if (_dpOnConfirm) _dpOnConfirm();
     _dpOnConfirm = null;

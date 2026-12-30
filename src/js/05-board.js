@@ -192,7 +192,7 @@ function showHint() {
     showDiamondPurchase(t('hint_buy_name'), HINT_DIAMOND_COST, () => {
       _grantBonusHint();
       _doShowHint();
-    });
+    }, 'hint:' + currentPuzzleNumber);
     return;
   }
   _doShowHint();
