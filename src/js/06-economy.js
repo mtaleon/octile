@@ -157,25 +157,7 @@ function showEnergyModal(isOutOfEnergy) {
     tipEl.style.display = totalPlays <= 3 ? '' : 'none';
   }
 
-  // Energy restore button
-  var restoreBtn = document.getElementById('energy-restore-btn');
-  if (totalPlays < ENERGY_MAX) {
-    restoreBtn.textContent = t('energy_restore').replace('{cost}', ENERGY_RESTORE_COST);
-    restoreBtn.classList.add('show');
-    restoreBtn.onclick = () => {
-      document.getElementById('energy-modal').classList.remove('show');
-      showDiamondPurchase(t('energy_restore_item'), ENERGY_RESTORE_COST, () => {
-        // Add 1 energy point
-        var st = getEnergyState();
-        var newPts = Math.min(ENERGY_MAX, st.points + 1);
-        localStorage.setItem('octile_energy', JSON.stringify({ points: newPts, ts: Date.now() }));
-        updateEnergyDisplay();
-        showEnergyModal(false);
-      });
-    };
-  } else {
-    restoreBtn.classList.remove('show');
-  }
+  document.getElementById('energy-restore-btn').classList.remove('show');
 
   document.getElementById('energy-modal').classList.add('show');
 }
