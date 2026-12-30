@@ -36,6 +36,21 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 import org.json.JSONObject;
+import com.android.billingclient.api.AcknowledgePurchaseParams;
+import com.android.billingclient.api.BillingClient;
+import com.android.billingclient.api.BillingClientStateListener;
+import com.android.billingclient.api.BillingFlowParams;
+import com.android.billingclient.api.BillingResult;
+import com.android.billingclient.api.ConsumeParams;
+import com.android.billingclient.api.PendingPurchasesParams;
+import com.android.billingclient.api.ProductDetails;
+import com.android.billingclient.api.Purchase;
+import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryPurchasesParams;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
@@ -60,6 +75,12 @@ public class MainActivity extends Activity {
 
     // Stored between startGoogleLogin and handleGoogleSignInResult
     private String pendingBrowserUUID = "";
+    private BillingClient billingClient;
+    private final Map<String, ProductDetails> billingProducts = new HashMap<>();
+    private static final String[] IAP_PRODUCT_IDS = {
+        "world_medium", "world_hard", "world_hell", "world_all",
+        "diamonds_300", "diamonds_1000", "diamonds_3600"
+    };
 
     // WindowInsets listener installed flag
     private boolean insetsListenerInstalled = false;
@@ -117,6 +138,24 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void billingBuy(String productId) {
+            runOnUiThread(() -> launchBilling(productId));
+        }
+
+        @JavascriptInterface
+        public void billingRestore() {
+            runOnUiThread(() -> queryOwnedPurchases());
+        }
+
+        @JavascriptInterface
+        public void billingConsume(String purchaseToken) {
+            if (billingClient == null) return;
+            ConsumeParams params = ConsumeParams.newBuilder()
+                .setPurchaseToken(purchaseToken).build();
+            billingClient.consumeAsync(params, (result, token) -> {});
+        }
+
+        @JavascriptInterface
         public String getDeviceInfo() {
             String sha1 = "unknown";
             try {
@@ -133,6 +172,102 @@ public class MainActivity extends Activity {
                    "\",\"versionCode\":" + bundledVersionCode +
                    ",\"webClientId\":\"" + getString(R.string.default_web_client_id).trim() + "\"}";
         }
+    }
+
+    // --- Play Billing ---
+    private void initBilling() {
+        billingClient = BillingClient.newBuilder(this)
+            .setListener((result, purchases) -> {
+                if (result.getResponseCode() == BillingClient.BillingResponseCode.OK && purchases != null) {
+                    for (Purchase purchase : purchases) handlePurchase(purchase);
+                } else if (result.getResponseCode() != BillingClient.BillingResponseCode.USER_CANCELED) {
+                    jsCall("onBillingError", "\"" + result.getDebugMessage().replace("\"", "'") + "\"");
+                }
+            })
+            .enablePendingPurchases(PendingPurchasesParams.newBuilder()
+                .enableOneTimeProducts().build())
+            .build();
+        billingClient.startConnection(new BillingClientStateListener() {
+            @Override public void onBillingSetupFinished(BillingResult result) {
+                if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                    queryProductDetails();
+                    queryOwnedPurchases();
+                }
+            }
+            @Override public void onBillingServiceDisconnected() { /* retry on next buy */ }
+        });
+    }
+
+    private void queryProductDetails() {
+        List<QueryProductDetailsParams.Product> products = new ArrayList<>();
+        for (String id : IAP_PRODUCT_IDS) {
+            products.add(QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(id).setProductType(BillingClient.ProductType.INAPP).build());
+        }
+        QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
+            .setProductList(products).build();
+        billingClient.queryProductDetailsAsync(params, (result, detailsList) -> {
+            if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) return;
+            StringBuilder json = new StringBuilder("{");
+            boolean first = true;
+            for (ProductDetails d : detailsList) {
+                billingProducts.put(d.getProductId(), d);
+                if (d.getOneTimePurchaseOfferDetails() != null) {
+                    if (!first) json.append(",");
+                    first = false;
+                    json.append("\"").append(d.getProductId()).append("\":\"")
+                        .append(d.getOneTimePurchaseOfferDetails().getFormattedPrice())
+                        .append("\"");
+                }
+            }
+            json.append("}");
+            jsCall("onBillingPrices", json.toString());
+        });
+    }
+
+    private void launchBilling(String productId) {
+        ProductDetails details = billingProducts.get(productId);
+        if (details == null) { jsCall("onBillingError", "\"product_not_loaded\""); return; }
+        BillingFlowParams params = BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(java.util.Collections.singletonList(
+                BillingFlowParams.ProductDetailsParams.newBuilder()
+                    .setProductDetails(details).build()))
+            .build();
+        billingClient.launchBillingFlow(this, params);
+    }
+
+    private void queryOwnedPurchases() {
+        if (billingClient == null) return;
+        QueryPurchasesParams params = QueryPurchasesParams.newBuilder()
+            .setProductType(BillingClient.ProductType.INAPP).build();
+        billingClient.queryPurchasesAsync(params, (result, purchases) -> {
+            if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                for (Purchase purchase : purchases) handlePurchase(purchase);
+            }
+        });
+    }
+
+    private void handlePurchase(Purchase purchase) {
+        if (purchase.getPurchaseState() != Purchase.PurchaseState.PURCHASED) return;
+        for (String productId : purchase.getProducts()) {
+            jsCall("onBillingPurchase", "\"" + productId + "\",\""
+                + purchase.getPurchaseToken() + "\",\""
+                + (purchase.getOrderId() == null ? "" : purchase.getOrderId()) + "\"");
+        }
+        // Non-consumables: acknowledge. Consumables are consumed by JS
+        // after backend receipt, via billingConsume.
+        if (!purchase.isAcknowledged()
+                && !purchase.getProducts().toString().contains("diamonds_")) {
+            AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder()
+                .setPurchaseToken(purchase.getPurchaseToken()).build();
+            billingClient.acknowledgePurchase(params, result -> {});
+        }
+    }
+
+    private void jsCall(String fn, String args) {
+        if (webView == null) return;
+        webView.post(() -> webView.evaluateJavascript(
+            "if(window." + fn + ")" + fn + "(" + args + ")", null));
     }
 
     private void startGoogleSignIn() {
@@ -277,6 +412,7 @@ public class MainActivity extends Activity {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         webView.addJavascriptInterface(new OctileStorage(prefs), "NativeStorage");
         webView.addJavascriptInterface(new OctileBridge(), "OctileBridge");
+        initBilling();
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
