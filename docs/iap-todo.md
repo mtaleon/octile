@@ -60,8 +60,8 @@
 - [ ] Worker guard allowlist 擴漏斗事件（商店曝光/點擊/成敗）
 - [ ] Android Billing Library + JS bridge
 - [ ] 解鎖畫面 UI（試玩一關 → 兩按鈕、餘額不足顯示差額）
-- [ ] 購買/restore 後觸發 FullPack 下載；已解鎖未下載狀態 UI
-- [ ] 舊付費玩家全開判定（改免費前先確認舊購買紀錄查得到，付費→免費不可逆）
+- [x] ~~購買後觸發 FullPack 下載~~ pack 人人下載，作廢
+- [ ] 舊付費玩家全開判定：firstInstallTime < 免費化日期 → 全開（付費下載非內購，Billing 查不到）
 - [ ] 驗證 game_octile 事件進後台（handoff todo #1）
 - [x] /level total=23008 是預設 transforms=8 的 easy 數；前台改跟 puzzleSet，DC 保持 8（176e2d5）
 
