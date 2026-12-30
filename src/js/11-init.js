@@ -348,7 +348,7 @@ document.getElementById('level-next').addEventListener('click', () => {
   const nextSlot = currentSlot + 1;
   const total = getEffectiveLevelTotal(currentLevel);
   const completed = getLevelProgress(currentLevel);
-  if (nextSlot <= total && _feature('blockUnsolved') && isBlockUnsolved() && nextSlot > completed + 1) {
+  if (nextSlot <= total && isBlockUnsolved() && nextSlot > completed + 1) {
     showDiamondPurchase(t('unlock_puzzle_name'), UNLOCK_PUZZLE_DIAMOND_COST, () => {
       setLevelProgress(currentLevel, nextSlot - 1);
       goLevelSlot(nextSlot);

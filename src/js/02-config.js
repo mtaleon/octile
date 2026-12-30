@@ -74,7 +74,7 @@ var TIER_EXPERT_STREAK = 14;
 var SKIP_TUTORIAL = false;
 
 // --- App config (loaded from config.json) ---
-var _appConfig = { auth: false, blockUnsolved: true, puzzleSet: 11378 };
+var _appConfig = { auth: false, puzzleSet: 11378 };
 function _safeMerge(target, source) {
   if (!source || typeof source !== 'object') return target;
   for (var key in source) {
@@ -191,7 +191,7 @@ function _noMeta() { return _isElectron || _isPureMode; }
 function _isSteam() { return _isElectron; }
 
 function isAuthEnabled() { return !!_appConfig.auth; }
-function isBlockUnsolved() { return !!_appConfig.blockUnsolved; }
+function isBlockUnsolved() { return _feature('blockUnsolved'); }
 function getTransforms() { return _appConfig.puzzleSet === 11378 ? 1 : 8; }
 
 // --- Unified feature flags ---
