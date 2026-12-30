@@ -259,7 +259,7 @@ async function fetchLevelPuzzle(level, slot, forceAPI = false) {
   // Try API
   try {
     if (_debugForceOffline) throw new Error('forced offline');
-    const res = await fetch(WORKER_URL + '/level/' + level + '/puzzle/' + slot + '?transforms=8', { signal: AbortSignal.timeout(3000) });
+    const res = await fetch(WORKER_URL + '/level/' + level + '/puzzle/' + slot + '?transforms=' + (forceAPI ? 8 : getTransforms()), { signal: AbortSignal.timeout(3000) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     // If we got puzzle from API, also try to load cells from FullPack (may have them cached)
