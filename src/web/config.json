@@ -106,5 +106,46 @@
   "grandfather": {
     "cutoff": null,
     "diamonds": 3600
+  },
+  "shop": {
+    "worlds": {
+      "medium": {
+        "productId": "world_medium",
+        "priceUsd": 0.99,
+        "diamonds": 1500
+      },
+      "hard": {
+        "productId": "world_hard",
+        "priceUsd": 0.99,
+        "diamonds": 1500
+      },
+      "hell": {
+        "productId": "world_hell",
+        "priceUsd": 0.99,
+        "diamonds": 1500
+      },
+      "all": {
+        "productId": "world_all",
+        "priceUsd": 1.99,
+        "diamonds": 3000
+      }
+    },
+    "diamonds": [
+      {
+        "productId": "diamonds_300",
+        "amount": 300,
+        "priceUsd": 0.99
+      },
+      {
+        "productId": "diamonds_1000",
+        "amount": 1000,
+        "priceUsd": 2.99
+      },
+      {
+        "productId": "diamonds_3600",
+        "amount": 3600,
+        "priceUsd": 6.99
+      }
+    ]
   }
 }

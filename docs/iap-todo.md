@@ -55,7 +55,9 @@
 - [ ] private key 備份位置：____（octile/keys/ 只存本機，gitignore）
 
 ## 內購實作（掃完再做）
-- [ ] Play Console 建商品：3 世界包 + 全解鎖（非消耗品）、3 鑽石包（消耗品）
+- [ ] Play Console 建商品（ID 已定，config shop）：
+      非消耗品 world_medium/world_hard/world_hell 0.99、world_all 1.99
+      消耗品 diamonds_300 0.99、diamonds_1000 2.99、diamonds_3600 6.99
 - [ ] 後台收據驗證 endpoint（purchase_token 唯一鍵防重放）+ 鑽石流水表
 - [ ] Worker guard allowlist 擴漏斗事件（商店曝光/點擊/成敗）
 - [ ] Android Billing Library + JS bridge
