@@ -3,18 +3,23 @@ let WORKER_URL = 'https://api.octile.eu.cc';
 let SCORE_API_URL = WORKER_URL + '/score';
 PUZZLE_API = WORKER_URL + '/puzzle/';
 var SITE_URL = 'https://app.octile.eu.cc/';
-const APP_VERSION_CODE = 24;
-const APP_VERSION_NAME = '2.0.0';
+const APP_VERSION_CODE = 30;
+const APP_VERSION_NAME = '2.0.5';
+function _deviceInfo() {
+  try { return JSON.parse(OctileBridge.getDeviceInfo()); } catch(e) { return {}; }
+}
 function _versionLine() {
-  // Native + OTA versions are Android-only; other platforms show web version
-  if (!window.OctileBridge) return 'v' + APP_VERSION_NAME;
-  var play = null;
-  try { play = JSON.parse(OctileBridge.getDeviceInfo()).versionCode; } catch(e) {}
-  var ota = (typeof _appConfig !== 'undefined' && _appConfig.otaVersion) || null;
-  var parts = ['v' + APP_VERSION_NAME];
-  if (play) parts.push('Play ' + play);
-  parts.push('OTA ' + (ota || '—'));
-  return parts.join(' · ');
+  var name = _deviceInfo().versionName || APP_VERSION_NAME;
+  return 'v' + name;
+}
+function showVersionModal() {
+  var d = _deviceInfo();
+  var ota = (typeof _appConfig !== 'undefined' && _appConfig.otaVersion) || '—';
+  var lines = ['Play ' + (d.versionCode || '—'), 'OTA ' + ota];
+  if (d.package) lines.push(d.package);
+  if (d.sha1) lines.push('SHA1 ' + d.sha1);
+  showRewardModal({ title: _versionLine(), reason: lines.join(' · '), hideRewards: true,
+    primary: { text: t('reward_continue') } });
 }
 
 function _platformTag() {

@@ -687,7 +687,7 @@ function applyLanguage() {
     + '<a href="#" onclick="window.open(\'terms.html#lang=' + currentLang + (_isElectron ? '&platform=steam' : '') + '\');return false">' + t('terms_link') + '</a>'
     + ' \u00B7 '
     + '<a href="#" onclick="window.open(\'privacy.html#lang=' + currentLang + (_isElectron ? '&platform=steam' : '') + '\');return false">' + t('privacy_link') + '</a>'
-    + '<p class="app-version" onclick="if(window.OctileBridge&&OctileBridge.getDeviceInfo)prompt(\'Device Info\',OctileBridge.getDeviceInfo())">' + _versionLine() + '</p>'
+    + '<p class="app-version" onclick="showVersionModal()">' + _versionLine() + '</p>'
     + '</div>';
   document.getElementById('story-body').innerHTML = storyHtml + feedbackHtml + linksHtml;
   // Bind feedback send button

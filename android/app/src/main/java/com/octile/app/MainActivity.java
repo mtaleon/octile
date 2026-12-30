@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
     private static final String PREFS_NAME = "octile_data";
     private static final String SITE_URL = "https://mtaleon.github.io/octile/";
     private int bundledVersionCode;
+    private String bundledVersionName = "";
 
     // Stored between startGoogleLogin and handleGoogleSignInResult
     private String pendingBrowserUUID = "";
@@ -169,7 +170,7 @@ public class MainActivity extends Activity {
                 sha1 = sb.substring(0, sb.length() - 1);
             } catch (Exception e) { /* ignore */ }
             return "{\"package\":\"" + getPackageName() + "\",\"sha1\":\"" + sha1 +
-                   "\",\"versionCode\":" + bundledVersionCode +
+                   "\",\"versionCode\":" + bundledVersionCode + ",\"versionName\":\"" + bundledVersionName + "\"" +
                    ",\"webClientId\":\"" + getString(R.string.default_web_client_id).trim() + "\"}";
         }
     }
@@ -372,7 +373,9 @@ public class MainActivity extends Activity {
 
         // Get bundled version code from package info
         try {
-            bundledVersionCode = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            android.content.pm.PackageInfo _pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            bundledVersionCode = _pi.versionCode;
+            bundledVersionName = _pi.versionName;
         } catch (Exception e) {
             bundledVersionCode = 0;
         }
