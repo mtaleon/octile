@@ -720,17 +720,12 @@ function getDailyTasks() {
 function generateDailyTasks() {
   var dateStr = getTodayStr();
   var seed = dailyTaskSeed(dateStr);
-  // Filter pool by unlocked levels
+  // Filter pool by unlocked levels (entitlement under world_lock)
   var unlocked = { easy: true };
-  if (typeof getLevelProgress === 'function' && typeof getEffectiveLevelTotal === 'function') {
-    if (getLevelProgress('easy') >= getEffectiveLevelTotal('easy')) unlocked.medium = true;
-    if (unlocked.medium && getLevelProgress('medium') >= getEffectiveLevelTotal('medium')) unlocked.hard = true;
-    if (unlocked.hard && getLevelProgress('hard') >= getEffectiveLevelTotal('hard')) unlocked.hell = true;
-  }
-  // Also unlock based on any progress (player may have played via random)
-  if (getLevelProgress('medium') > 0) unlocked.medium = true;
-  if (getLevelProgress('hard') > 0) unlocked.hard = true;
-  if (getLevelProgress('hell') > 0) unlocked.hell = true;
+  ['medium', 'hard', 'hell'].forEach(function(lv) {
+    unlocked[lv] = (typeof isLevelUnlocked === 'function' && isLevelUnlocked(lv))
+      || getLevelProgress(lv) > 0;
+  });
   var pool = DAILY_TASK_POOL.filter(function(t) {
     return !t.req || unlocked[t.req];
   });
