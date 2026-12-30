@@ -17,7 +17,7 @@ function showVersionModal() {
   var ota = (typeof _appConfig !== 'undefined' && _appConfig.otaVersion) || '—';
   var lines = ['Play ' + (d.versionCode || '—'), 'OTA ' + ota];
   if (d.package) lines.push(d.package);
-  if (d.sha1) lines.push('SHA1 ' + d.sha1);
+  if (d.sha1) lines.push('SHA1 ' + d.sha1.replace(/(.{14})/g, '$1 '));
   showRewardModal({ title: _versionLine(), reason: lines.join(' · '), hideRewards: true,
     primary: { text: t('reward_continue') } });
 }

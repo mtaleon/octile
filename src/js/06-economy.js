@@ -267,20 +267,27 @@ window.onBillingPurchase = function(productId, token, orderId) {
   }).then(function(r) { return r.json(); }).then(function(d) {
     if (d.status !== 'granted' && d.status !== 'already') return;
     if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('purchase_success', { product_id: productId });
+    var isNew = false;
     if (productId === 'world_all') {
       if (localStorage.getItem('octile_unlock_all') !== '1') {
         var owned = ['medium','hard','hell'].filter(function(w){
           return localStorage.getItem('octile_unlock_' + w) === '1'; }).length;
+        isNew = true;
+        addDiamonds(0, 'purchase:world_all');
         if (owned > 0) addDiamonds(owned * 1500, 'world_all_compensation');
       }
       localStorage.setItem('octile_unlock_all', '1');
     }
-    else if (productId.indexOf('world_') === 0)
+    else if (productId.indexOf('world_') === 0) {
+      if (localStorage.getItem('octile_unlock_' + productId.slice(6)) !== '1') {
+        isNew = true; addDiamonds(0, 'purchase:' + productId);
+      }
       localStorage.setItem('octile_unlock_' + productId.slice(6), '1');
-    else if (d.status === 'granted' && d.diamonds > 0) addDiamonds(d.diamonds, 'iap:' + productId);
+    }
+    else if (d.status === 'granted' && d.diamonds > 0) { isNew = true; addDiamonds(d.diamonds, 'iap:' + productId); }
     if (productId.indexOf('diamonds_') === 0 && window.OctileBridge)
       OctileBridge.billingConsume(token);
-    if (typeof showSimpleToast === 'function') showSimpleToast('🔓', t('unlock_done'), 3000);
+    if (isNew && typeof showSimpleToast === 'function') showSimpleToast('🔓', t('unlock_done'), 3000);
     if (typeof renderWorldHub === 'function') renderWorldHub();
   }).catch(function() {});
 };
