@@ -332,10 +332,10 @@ test.describe('Grade Rules Regression', () => {
     expect(result.exp).toBe(200);
   });
 
-  test('A grade: easy 90s with hints → A, 150 EXP', async ({ page }) => {
+  test('A grade: easy 45s with hints → A, 150 EXP', async ({ page }) => {
     const result = await page.evaluate(() => {
       _hintsThisPuzzle = 1;
-      return { grade: calcSkillGrade('easy', 90), exp: calcPuzzleExp('easy', 90) };
+      return { grade: calcSkillGrade('easy', 45), exp: calcPuzzleExp('easy', 45) };
     });
     expect(result.grade).toBe('A');
     expect(result.exp).toBe(150);
@@ -350,17 +350,17 @@ test.describe('Grade Rules Regression', () => {
     expect(result.exp).toBe(100);
   });
 
-  test('hard S grade: 100s no hints → S, 1500 EXP', async ({ page }) => {
+  test('hard S grade: 90s no hints → S, 1500 EXP', async ({ page }) => {
     const result = await page.evaluate(() => {
       _hintsThisPuzzle = 0;
-      return { grade: calcSkillGrade('hard', 100), exp: calcPuzzleExp('hard', 100) };
+      return { grade: calcSkillGrade('hard', 90), exp: calcPuzzleExp('hard', 90) };
     });
     expect(result.grade).toBe('S');
     expect(result.exp).toBe(1500);
   });
 
   test('hell grade: 300s with hints → A (under 2×par), 3000 EXP', async ({ page }) => {
-    // hell par=180, 300 <= 360 (2×par) → A even with hints; hints only block S
+    // hell par=150, 300 = 2×par → A even with hints; hints only block S
     const result = await page.evaluate(() => {
       _hintsThisPuzzle = 1;
       return { grade: calcSkillGrade('hell', 300), exp: calcPuzzleExp('hell', 300) };

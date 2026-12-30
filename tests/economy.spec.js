@@ -10,7 +10,7 @@ test.describe('Grades & EXP', () => {
     const grade = await page.evaluate(() => {
       // Clear hints to ensure noHint=true
       localStorage.removeItem('octile_hints');
-      return calcSkillGrade('easy', 30); // par=60
+      return calcSkillGrade('easy', 30); // par=30 (config)
     });
     expect(grade).toBe('S');
   });
@@ -19,7 +19,7 @@ test.describe('Grades & EXP', () => {
     const grade = await page.evaluate(() => {
       // Use a hint so noHint=false, time under 2x par
       _hintsThisPuzzle = 1; // hint used this puzzle
-      return calcSkillGrade('easy', 90); // par=60, 2x=120
+      return calcSkillGrade('easy', 45); // par=30, 2x=60
     });
     expect(grade).toBe('A');
   });
@@ -27,7 +27,7 @@ test.describe('Grades & EXP', () => {
   test('B grade: over 2x par with hints used', async ({ page }) => {
     const grade = await page.evaluate(() => {
       _hintsThisPuzzle = 1; // hint used this puzzle
-      return calcSkillGrade('easy', 200); // par=60, 2x=120, over
+      return calcSkillGrade('easy', 200); // par=30, 2x=60, over
     });
     expect(grade).toBe('B');
   });
