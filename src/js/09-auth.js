@@ -650,23 +650,23 @@ function showMessagesModal() {
 
 var DAILY_TASK_POOL = [
   // Always available
-  { id: 'finish_2_puzzles', target: 2, reward: 15, counter: 'solves' },
-  { id: 'finish_3_puzzles', target: 3, reward: 20, counter: 'solves' },
-  { id: 'finish_5_puzzles', target: 5, reward: 35, counter: 'solves' },
-  { id: 'get_1_a_grade',    target: 1, reward: 15, counter: 'aGrades' },
-  { id: 'get_2_a_grades',   target: 2, reward: 30, counter: 'aGrades' },
-  { id: 'get_3_a_grades',   target: 3, reward: 50, counter: 'aGrades' },
-  { id: 'play_5_min',       target: 5, reward: 10, counter: 'playMinutes' },
-  { id: 'play_10_min',      target: 10, reward: 20, counter: 'playMinutes' },
-  { id: 'solve_under_par',  target: 1, reward: 25, counter: 'underPar' },
-  { id: 'solve_2_under_par',target: 2, reward: 40, counter: 'underPar' },
-  { id: 'solve_no_hints',   target: 1, reward: 25, counter: 'noHints' },
-  { id: 'get_1_s_grade',    target: 1, reward: 40, counter: 'sGrades' },
-  { id: 'streak_3_puzzles', target: 3, reward: 35, counter: 'sessionStreak' },
+  { id: 'finish_2_puzzles', target: 2, reward: 10, counter: 'solves' },
+  { id: 'finish_3_puzzles', target: 3, reward: 10, counter: 'solves' },
+  { id: 'finish_5_puzzles', target: 5, reward: 20, counter: 'solves' },
+  { id: 'get_1_a_grade',    target: 1, reward: 10, counter: 'aGrades' },
+  { id: 'get_2_a_grades',   target: 2, reward: 15, counter: 'aGrades' },
+  { id: 'get_3_a_grades',   target: 3, reward: 25, counter: 'aGrades' },
+  { id: 'play_5_min',       target: 5, reward: 5, counter: 'playMinutes' },
+  { id: 'play_10_min',      target: 10, reward: 10, counter: 'playMinutes' },
+  { id: 'solve_under_par',  target: 1, reward: 10, counter: 'underPar' },
+  { id: 'solve_2_under_par',target: 2, reward: 20, counter: 'underPar' },
+  { id: 'solve_no_hints',   target: 1, reward: 10, counter: 'noHints' },
+  { id: 'get_1_s_grade',    target: 1, reward: 20, counter: 'sGrades' },
+  { id: 'streak_3_puzzles', target: 3, reward: 20, counter: 'sessionStreak' },
   // Requires medium unlocked
-  { id: 'try_medium',       target: 1, reward: 15, counter: 'mediumSolves', req: 'medium' },
+  { id: 'try_medium',       target: 1, reward: 10, counter: 'mediumSolves', req: 'medium' },
   // Requires hard unlocked
-  { id: 'try_hard',         target: 1, reward: 20, counter: 'hardSolves', req: 'hard' },
+  { id: 'try_hard',         target: 1, reward: 10, counter: 'hardSolves', req: 'hard' },
   // Requires hell unlocked
   { id: 'try_nightmare',    target: 1, reward: 30, counter: 'hellSolves', req: 'hell' },
 ];

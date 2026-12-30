@@ -38,3 +38,4 @@ screenshots-compare/
 # Local tool config
 .playwright-mcp/
 .deploy
+octile.db*

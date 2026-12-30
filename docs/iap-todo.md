@@ -1,0 +1,64 @@
+# Octile 內購 Todo（2026-12-30）
+
+## 已定決策
+- 模式：免費 + 內購。草原全開免費；天空/熔岩/虛空付費解鎖
+- 不給免費解鎖（打完前一世界不解下一世界），對付費公平
+- 解鎖兩條路：直接買（單包 0.99 / 全解鎖 1.99，非消耗品可 restore）
+  或鑽石 1,500（免費攢的盼頭，故意比直接買貴）
+- 舊付費玩家（<20）全開
+- 鑽石只買消耗品：hint 30、跳關 100、主題 1,500/2,400/4,500
+- 體力不賣（防沉迷原意，上限 20、恢復縮短、不可用鑽石買）
+- 防君子不防小人：本地餘額為準、離線可花、後台只記帳不守門
+  例外：買鑽石的 purchaseToken 要送後台驗證才入帳（擋假收據）
+- 引流：每日挑戰當引子（免費玩家嚐高難度），不做 demo caps、不主動彈推銷
+  點鎖定世界 → 試玩一關 → 解鎖畫面（直接買 / 鑽石兩按鈕）
+- Pack 不拆四包：任一解鎖後下載既有 FullPack 一包，UI 鎖未買世界
+  免費玩家：MiniPack 88 關（底庫+試吃，不賣不鎖）+ API 逐關
+- 鑽石包：300/0.99、1,000/2.99、3,600/6.99
+
+## 經濟數字（錨：1 hint = 30 鑽）
+- 首通收入：草原3 / 天空6 / 熔岩10 / 虛空15（重玩 0）
+- 章節獎勵：完成一章 +chSize（公式不改，約 +33%）
+- 每日挑戰獎勵 15；每日任務單項 5-25、全完成 bonus 30
+- 簽到 base 3 × 連續天數（上限7）；成就已砍至舊值/3
+
+## 已改（未 commit）
+- [x] 成就鑽石 /3（06-economy.js）
+- [x] 主題價 x3（11-init.js + config.json themeCosts）
+- [x] 每日任務獎勵砍半（09-auth.js）、bonus 50→30（config）
+- [x] 簽到 baseDiamonds 5→3（config）
+- [x] 07-game.js 首通判定+難度表 diff（給過兩次，還沒套！）
+      含結算顯示改 _baseDiamonds+chapterBonus+_dcDiamondBonus
+
+## 待掃：前後台不一致
+### 前台
+- [ ] ENERGY_RESTORE_COST=50 入口移除（體力不賣）
+- [ ] Hint 免費 3 次/天 vs 30 鑽：免費管道留多少未定
+- [ ] 鑽石同步 MAX 合併（09-auth 1044/1145/1175）花掉會復活
+- [ ] 07-game:474 送後台 diamonds 仍是 1+chapterBonus
+- [ ] blockUnsolved 與付費鎖並存邏輯
+- [ ] demo caps 移除（DEMO_LEVEL_CAPS / _isDemoMode）
+- [ ] paid_themes flag 意義重定
+- [ ] diamond_multiplier / happy hours 去留
+- [ ] isLevelUnlocked 改讀 entitlement（購買/d鑽石 flag），
+      每日任務池 unlocked 邏輯同步改
+- [ ] DC 的 FullPack guard 拿掉（DC 走 API，免費可玩）
+- [ ] FullPack 假設盤點：01-data 18處、06-economy 1處、07-game 1處
+      分類：多餘的門拿掉 / 需 pack 改 fallback / 解鎖判定統一
+### 後台（xsw/octile_api.py）
+- [ ] 獎勵計算自己發 diamonds=1（:2042），與前台新表對齊或停發
+- [ ] sync MAX 合併（test 明寫 higher updates）改掉
+- [ ] score_diamonds 彙總方式確認
+- [ ] /level/{level}/puzzle 是否驗解鎖（防君子可不驗，要知現況）
+- [ ] config 是否有後台副本與前台打架
+- [ ] pack 下載 URL 還活著嗎、簽名 key vs config 空 publicKey
+
+## 內購實作（掃完再做）
+- [ ] Play Console 建商品：3 世界包 + 全解鎖（非消耗品）、3 鑽石包（消耗品）
+- [ ] 後台收據驗證 endpoint（purchase_token 唯一鍵防重放）+ 鑽石流水表
+- [ ] Worker guard allowlist 擴漏斗事件（商店曝光/點擊/成敗）
+- [ ] Android Billing Library + JS bridge
+- [ ] 解鎖畫面 UI（試玩一關 → 兩按鈕、餘額不足顯示差額）
+- [ ] 購買/restore 後觸發 FullPack 下載；已解鎖未下載狀態 UI
+- [ ] 舊付費玩家全開判定（改免費前先確認舊購買紀錄查得到，付費→免費不可逆）
+- [ ] 驗證 game_octile 事件進後台（handoff todo #1）

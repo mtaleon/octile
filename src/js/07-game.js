@@ -796,8 +796,9 @@ function checkWin() {
   const expEarned = _isDailyChallenge ? calcPuzzleExp(lvl, elapsed) * 2 : calcPuzzleExp(lvl, elapsed);
   addExp(expEarned);
   var _mult = getActiveMultiplier();
-  var _dcDiamondBonus = _isDailyChallenge ? 5 : 0;
-  addDiamonds(applyDiamondMultiplier(1) + _dcDiamondBonus);
+  var _dcDiamondBonus = _isDailyChallenge ? 15 : 0;
+  var _baseDiamonds = isFirstClear ? ({easy:3, medium:6, hard:10, hell:15}[lvl] || 3) : 0;
+  addDiamonds(applyDiamondMultiplier(_baseDiamonds) + _dcDiamondBonus);
 
   // Check chapter completion bonus
   let chapterBonus = 0;
@@ -934,7 +935,7 @@ function checkWin() {
     var expReason = t('reward_exp_grade').replace('{grade}', grade).replace('{level}', t('level_' + (currentLevel || 'easy')));
     rewardsHtml += '<div class="win-reward-line" style="animation-delay:0s">\u2B50 +' + expEarned + ' EXP <span class="win-reward-reason">' + expReason + '</span></div>';
     var diamondReason = chapterBonus > 0 ? t('reward_diamond_chapter') : t('reward_diamond_base');
-    rewardsHtml += '<div class="win-reward-line" style="animation-delay:0.2s">\uD83D\uDC8E +' + (1 + chapterBonus) + ' ' + t('win_diamonds_label') + ' <span class="win-reward-reason">' + diamondReason + '</span></div>';
+    rewardsHtml += '<div class="win-reward-line" style="animation-delay:0.2s">\uD83D\uDC8E +' + (_baseDiamonds + chapterBonus + _dcDiamondBonus) + ' ' + t('win_diamonds_label') + ' <span class="win-reward-reason">' + diamondReason + '</span></div>';
     if (newlyUnlocked.length > 0) {
       for (var ni = 0; ni < newlyUnlocked.length; ni++) {
         var ach = newlyUnlocked[ni];

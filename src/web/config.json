@@ -53,11 +53,11 @@
     "consecutiveAForTriple": 3
   },
   "checkin": {
-    "baseDiamonds": 5,
+    "baseDiamonds": 3,
     "comboCap": 7
   },
   "turnstileSiteKey": "0x4AAAAAACuir272GuoMUfnx",
-  "dailyTaskBonus": 50,
+  "dailyTaskBonus": 30,
   "messageMaxAgeDays": 14,
   "scoreboardCacheMs": 180000,
   "leaderboardLimit": 100,
@@ -76,17 +76,17 @@
     "publicKey": ""
   },
   "themeCosts": {
-    "stained-glass": 500,
-    "marble-gold": 800,
-    "quilt": 500,
-    "deep-sea": 1000,
-    "space-galaxy": 1500,
-    "botanical": 500,
-    "cyberpunk": 1000,
-    "ancient-ink": 800,
-    "ukiyo-e": 1000,
-    "steampunk": 1500,
-    "frozen": 800,
-    "halloween": 800
+    "stained-glass": 1500,
+    "marble-gold": 2400,
+    "quilt": 1500,
+    "deep-sea": 3000,
+    "space-galaxy": 4500,
+    "botanical": 1500,
+    "cyberpunk": 3000,
+    "ancient-ink": 2400,
+    "ukiyo-e": 3000,
+    "steampunk": 4500,
+    "frozen": 2400,
+    "halloween": 2400
   }
 }
