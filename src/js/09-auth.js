@@ -1041,7 +1041,6 @@ function _applyServerProgress(p) {
     }
   }
   if ((p.exp || 0) > getExp()) localStorage.setItem('octile_exp', p.exp);
-  if ((p.diamonds || 0) > getDiamonds()) localStorage.setItem('octile_diamonds', p.diamonds);
   if ((p.chapters_completed || 0) > getChaptersCompleted()) localStorage.setItem('octile_chapters_completed', p.chapters_completed);
   if ((p.total_solved || 0) > parseInt(localStorage.getItem('octile_total_solved') || '0')) localStorage.setItem('octile_total_solved', p.total_solved);
   if ((p.total_time || 0) > parseFloat(localStorage.getItem('octile_total_time') || '0')) localStorage.setItem('octile_total_time', p.total_time);
@@ -1142,7 +1141,6 @@ async function _pullProgressOnly() {
         _applyServerProgress(data.progress);
         // Server score totals are authoritative — always reconcile
         if (typeof data.score_exp === 'number') localStorage.setItem('octile_exp', Math.max(data.score_exp, getExp()));
-        if (typeof data.score_diamonds === 'number') localStorage.setItem('octile_diamonds', Math.max(data.score_diamonds, getDiamonds()));
         updateExpDisplay();
         updateDiamondDisplay();
       }
@@ -1172,7 +1170,6 @@ async function syncProgress() {
         _applyServerProgress(data.progress);
         // Server score totals are authoritative — always reconcile
         if (typeof data.score_exp === 'number') localStorage.setItem('octile_exp', Math.max(data.score_exp, getExp()));
-        if (typeof data.score_diamonds === 'number') localStorage.setItem('octile_diamonds', Math.max(data.score_diamonds, getDiamonds()));
         updateExpDisplay();
         updateDiamondDisplay();
       }

@@ -166,3 +166,39 @@ test.describe('Daily Check-in', () => {
     expect(result).toBe(0);
   });
 });
+
+test.describe('IAP economy anchors (2026-12-30)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(1000);
+  });
+
+  test('achievement diamonds rescaled (/3)', async ({ page }) => {
+    const vals = await page.evaluate(() => {
+      var m = {};
+      ACHIEVEMENTS.forEach(a => m[a.id] = a.diamonds);
+      return m;
+    });
+    expect(vals.first_solve).toBe(15);
+    expect(vals.solve_100).toBe(165);
+    expect(vals.solve_all).toBe(16665);
+  });
+
+  test('theme costs x3 via config', async ({ page }) => {
+    const costs = await page.evaluate(() => ({
+      stained: getThemeCost({ id: 'stained-glass', cost: 0 }),
+      galaxy: getThemeCost({ id: 'space-galaxy', cost: 0 }),
+    }));
+    expect(costs.stained).toBe(1500);
+    expect(costs.galaxy).toBe(4500);
+  });
+
+  test('daily anchors: task bonus 30, checkin base 3', async ({ page }) => {
+    const cfg = await page.evaluate(() => ({
+      bonus: _cfg('dailyTaskBonus', 0),
+      base: _cfg('checkin.baseDiamonds', 0),
+    }));
+    expect(cfg.bonus).toBe(30);
+    expect(cfg.base).toBe(3);
+  });
+});
