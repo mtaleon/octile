@@ -247,6 +247,67 @@ function claimGrandfather() {
   }).catch(function() {});
 }
 
+// --- Shop / IAP (Android Play Billing via OctileBridge) ---
+var _billingPrices = {};
+window.onBillingPrices = function(prices) { _billingPrices = prices || {}; };
+window.onBillingError = function(msg) { console.warn('[billing]', msg); };
+window.onBillingPurchase = function(productId, token, orderId) {
+  fetch(WORKER_URL + '/iap/receipt', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ product_id: productId, purchase_token: token,
+      order_id: orderId || '', browser_uuid: (typeof getBrowserUUID === 'function') ? getBrowserUUID() : '' })
+  }).then(function(r) { return r.json(); }).then(function(d) {
+    if (d.status !== 'granted' && d.status !== 'already') return;
+    if (productId === 'world_all') localStorage.setItem('octile_unlock_all', '1');
+    else if (productId.indexOf('world_') === 0)
+      localStorage.setItem('octile_unlock_' + productId.slice(6), '1');
+    else if (d.status === 'granted' && d.diamonds > 0) addDiamonds(d.diamonds);
+    if (productId.indexOf('diamonds_') === 0 && window.OctileBridge)
+      OctileBridge.billingConsume(token);
+    if (typeof showSimpleToast === 'function') showSimpleToast('🔓', t('unlock_done'), 3000);
+    if (typeof renderWorldHub === 'function') renderWorldHub();
+  }).catch(function() {});
+};
+function _shopPrice(productId, fallbackUsd) {
+  return _billingPrices[productId] || ('$' + fallbackUsd.toFixed(2));
+}
+function buyProduct(productId) {
+  if (window.OctileBridge && OctileBridge.billingBuy) OctileBridge.billingBuy(productId);
+  else if (typeof showSimpleToast === 'function') showSimpleToast('📱', t('shop_unavailable'), 4000);
+}
+function showUnlockModal(level) {
+  var shop = _cfg('shop.worlds', {});
+  var item = shop[level]; if (!item) return;
+  var balance = getDiamonds(), cost = item.diamonds;
+  var links = [{
+    text: t('unlock_buy_all').replace('{price}', _shopPrice(shop.all.productId, shop.all.priceUsd)),
+    action: function() { buyProduct(shop.all.productId); }
+  }];
+  if (balance >= cost) links.push({
+    text: t('unlock_diamonds').replace('{cost}', cost).replace('{balance}', balance),
+    action: function() {
+      addDiamonds(-cost);
+      localStorage.setItem('octile_unlock_' + level, '1');
+      if (typeof renderWorldHub === 'function') renderWorldHub();
+    }
+  });
+  links.push({ text: t('unlock_restore'), action: function() {
+    if (window.OctileBridge && OctileBridge.billingRestore) OctileBridge.billingRestore();
+  }});
+  showRewardModal({
+    title: t('unlock_world_title').replace('{level}', t('level_' + level)),
+    reason: balance >= cost ? '' :
+      t('unlock_diamonds_short').replace('{cost}', cost).replace('{short}', cost - balance),
+    hideRewards: true,
+    primary: {
+      text: t('unlock_buy_world').replace('{level}', t('level_' + level))
+        .replace('{price}', _shopPrice(item.productId, item.priceUsd)),
+      action: function() { buyProduct(item.productId); }
+    },
+    links: links
+  });
+}
+
 var _diamondAnimFrame = 0;
 function updateDiamondDisplay() {
   const el = document.getElementById('diamond-value');
@@ -1246,6 +1307,16 @@ function showRewardModal(opts) {
   } else {
     secEl.style.display = 'none';
   }
+
+  var linksEl = document.getElementById('reward-links');
+  linksEl.innerHTML = '';
+  (opts.links || []).forEach(function(link) {
+    var el = document.createElement('div');
+    el.className = 'reward-secondary-link';
+    el.textContent = link.text;
+    el.onclick = function() { modal.classList.remove('show'); if (link.action) link.action(); };
+    linksEl.appendChild(el);
+  });
 
   // Backdrop click = primary action
   modal.onclick = function(e) {

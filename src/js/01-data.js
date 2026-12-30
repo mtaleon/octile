@@ -454,6 +454,12 @@ function renderWorldHub() {
       openChapterGrid(slide.dataset.level);
     });
   });
+  container.querySelectorAll('.world-slide.locked').forEach(function(slide) {
+    slide.addEventListener('click', function() {
+      if (_feature('world_lock') && typeof showUnlockModal === 'function')
+        showUnlockModal(slide.dataset.level);
+    });
+  });
 
   // Arrow navigation
   container.querySelector('.carousel-arrow.left').addEventListener('click', function(e) {

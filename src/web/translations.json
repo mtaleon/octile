@@ -724,7 +724,15 @@
     "grandfather_closed": "This offer has ended.",
     "web_cta_title": "Keep going in the app",
     "web_cta_body": "The web version includes 88 puzzles plus the daily challenge. The full game is on 【entity-Google Play¦canonical_name=Google Play】.",
-    "web_cta_buy": "Get it on 【entity-Google Play¦canonical_name=Google Play】"
+    "web_cta_buy": "Get it on 【entity-Google Play¦canonical_name=Google Play】",
+    "unlock_world_title": "{level} is locked",
+    "unlock_buy_world": "Unlock {level} · {price}",
+    "unlock_buy_all": "Unlock all worlds · {price}",
+    "unlock_diamonds": "Unlock with {cost} 💎 (you have {balance})",
+    "unlock_diamonds_short": "{cost} 💎 to unlock, {short} short",
+    "unlock_restore": "Restore purchases",
+    "unlock_done": "Unlocked!",
+    "shop_unavailable": "Purchases are available in the Android app."
   },
   "zh": {
     "lang_btn": "EN",
@@ -1448,6 +1456,14 @@
     "grandfather_closed": "這個優惠已經結束。",
     "web_cta_title": "到 App 繼續玩",
     "web_cta_body": "網頁版包含 88 關和每日挑戰。完整版在 【entity-Google Play¦canonical_name=Google Play】。",
-    "web_cta_buy": "到 【entity-Google Play¦canonical_name=Google Play】 下載"
+    "web_cta_buy": "到 【entity-Google Play¦canonical_name=Google Play】 下載",
+    "unlock_world_title": "{level}尚未解鎖",
+    "unlock_buy_world": "解鎖{level} · {price}",
+    "unlock_buy_all": "解鎖全部世界 · {price}",
+    "unlock_diamonds": "用 {cost} 💎 解鎖（你有 {balance}）",
+    "unlock_diamonds_short": "{cost} 💎 解鎖，還差 {short}",
+    "unlock_restore": "還原購買",
+    "unlock_done": "已解鎖！",
+    "shop_unavailable": "購買功能在 Android App 裡。"
   }
 }

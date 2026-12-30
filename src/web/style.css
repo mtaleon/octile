@@ -2436,6 +2436,8 @@ body { transition: background 0.3s ease; }
   font-size: 12px; color: #666; cursor: pointer;
 }
 #reward-secondary:hover { color: #aaa; }
+.reward-secondary-link { font-size: 13px; color: #888; cursor: pointer; padding: 6px 0; }
+.reward-secondary-link:hover { color: #ccc; }
 
 /* Account & Data section in profile */
 .profile-account-section {

@@ -58,10 +58,10 @@
 - [ ] Play Console 建商品（ID 已定，config shop）：
       非消耗品 world_medium/world_hard/world_hell 0.99、world_all 1.99
       消耗品 diamonds_300 0.99、diamonds_1000 2.99、diamonds_3600 6.99
-- [ ] 後台收據驗證 endpoint（purchase_token 唯一鍵防重放）+ 鑽石流水表
+- [x] 後台收據 endpoint（token 唯一鍵防重放，xsw 2ac8378）；Google 真驗證未接（verified=0）
 - [ ] Worker guard allowlist 擴漏斗事件（商店曝光/點擊/成敗）
-- [ ] Android Billing Library + JS bridge
-- [ ] 解鎖畫面 UI（試玩一關 → 兩按鈕、餘額不足顯示差額）
+- [x] Android Billing 7.1.1 + JS bridge（89ab675，本機 gradle SSL 編不了，待 CI）
+- [x] 解鎖畫面 UI（買世界/買全部/鑽石解鎖/還原，餘額不足顯示差額）；試玩一關未做
 - [x] web 無收費：88 關 cap（50/20/10/8）+ Play Store CTA，每日挑戰不砍；
       config webCap 預設關，免費化當天開；unlock_all 不受 cap
 - [x] ~~購買後觸發 FullPack 下載~~ pack 人人下載，作廢
