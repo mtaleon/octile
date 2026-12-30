@@ -366,6 +366,21 @@ function trackLevelAbandon() {
   _sendEvent('level_abandon', a);
 }
 function trackLevelSolved() { _evtActive = null; }
+function _sendFunnelEvent(eventName, props) {
+  try {
+    fetch(WORKER_URL + '/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include', keepalive: true,
+      body: JSON.stringify({
+        app_id: 'octile', event_type: 'funnel', event_name: eventName,
+        platform: _platformTag(), browser_uuid: getBrowserUUID(),
+        timestamp_utc: new Date().toISOString(),
+        event_props: Object.assign({ ota_version: _otaVersionCode() }, props || {}),
+      }),
+    }).catch(function(){});
+  } catch(e) {}
+}
 
 async function checkRank1(puzzleNumber) {
   try {

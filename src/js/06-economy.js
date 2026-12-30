@@ -250,7 +250,8 @@ function claimGrandfather() {
 // --- Shop / IAP (Android Play Billing via OctileBridge) ---
 var _billingPrices = {};
 window.onBillingPrices = function(prices) { _billingPrices = prices || {}; };
-window.onBillingError = function(msg) { console.warn('[billing]', msg); };
+window.onBillingError = function(msg) { console.warn('[billing]', msg);
+  if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('purchase_fail', {}); };
 window.onBillingPurchase = function(productId, token, orderId) {
   fetch(WORKER_URL + '/iap/receipt', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -258,6 +259,7 @@ window.onBillingPurchase = function(productId, token, orderId) {
       order_id: orderId || '', browser_uuid: (typeof getBrowserUUID === 'function') ? getBrowserUUID() : '' })
   }).then(function(r) { return r.json(); }).then(function(d) {
     if (d.status !== 'granted' && d.status !== 'already') return;
+    if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('purchase_success', { product_id: productId });
     if (productId === 'world_all') localStorage.setItem('octile_unlock_all', '1');
     else if (productId.indexOf('world_') === 0)
       localStorage.setItem('octile_unlock_' + productId.slice(6), '1');
@@ -272,10 +274,12 @@ function _shopPrice(productId, fallbackUsd) {
   return _billingPrices[productId] || ('$' + fallbackUsd.toFixed(2));
 }
 function buyProduct(productId) {
+  if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('shop_click', { product_id: productId });
   if (window.OctileBridge && OctileBridge.billingBuy) OctileBridge.billingBuy(productId);
   else if (typeof showSimpleToast === 'function') showSimpleToast('📱', t('shop_unavailable'), 4000);
 }
 function showUnlockModal(level) {
+  if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('shop_view', { level: level });
   var shop = _cfg('shop.worlds', {});
   var item = shop[level]; if (!item) return;
   var balance = getDiamonds(), cost = item.diamonds;
