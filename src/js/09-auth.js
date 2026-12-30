@@ -41,6 +41,7 @@ function _clearGameProgress() {
 function _storeAuthUser(data) {
   localStorage.setItem('octile_auth_user', JSON.stringify(data));
   if (data.refreshed_token) localStorage.setItem('octile_auth_token', data.refreshed_token);
+  if (data.grandfather_eligible && typeof grantGrandfather === 'function') grantGrandfather();
   // Refresh profile modal if open
   try { if (document.getElementById('profile-modal').classList.contains('show')) showProfileModal(); } catch(e) {}
 }

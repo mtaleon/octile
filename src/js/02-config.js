@@ -180,6 +180,7 @@ _configReady.then(function() {
     _levelTotals = {..._getOfflineTotals()};
   }
   if (typeof renderDailyChallengeCard === 'function') renderDailyChallengeCard();
+  if (typeof checkGrandfatherAuto === 'function') checkGrandfatherAuto();
 });
 
 var _configLoaded = false; // Boolean flag: true once config is ready

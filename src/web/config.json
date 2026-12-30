@@ -102,5 +102,9 @@
     "steampunk": 4500,
     "frozen": 2400,
     "halloween": 2400
+  },
+  "grandfather": {
+    "cutoff": null,
+    "diamonds": 3600
   }
 }

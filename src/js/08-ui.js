@@ -482,6 +482,11 @@ function applyLanguage() {
   document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : 'en';
   // Header
   document.getElementById('settings-help-label').textContent = t('menu_help_about');
+  var _gfRow = document.getElementById('grandfather-row');
+  if (_gfRow) {
+    _gfRow.style.display = (_cfg('grandfather.cutoff', null) && localStorage.getItem('octile_grandfather') !== '1') ? '' : 'none';
+    document.getElementById('grandfather-label').textContent = t('grandfather_claim');
+  }
   document.getElementById('settings-scoreboard-label').textContent = t('menu_community');
   document.getElementById('scoreboard-title').textContent = t('sb_title');
   document.getElementById('sb-tab-global').textContent = t('sb_tab_global');

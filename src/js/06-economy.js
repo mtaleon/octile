@@ -215,6 +215,38 @@ function addDiamonds(amount) {
   return total;
 }
 
+// --- Grandfathering old paid players (free conversion) ---
+// Stamp first-seen now; installs stamped before config grandfather.cutoff
+// are old paid players. Email layer: /auth/me grandfather_eligible.
+// Self-claim layer: POST /grandfather/claim (cap 100 + deadline, backend).
+if (!localStorage.getItem('octile_first_seen')) {
+  localStorage.setItem('octile_first_seen', String(Date.now()));
+}
+function grantGrandfather() {
+  if (localStorage.getItem('octile_grandfather') === '1') return false;
+  localStorage.setItem('octile_grandfather', '1');
+  localStorage.setItem('octile_unlock_all', '1');
+  addDiamonds(_cfg('grandfather.diamonds', 3600));
+  if (typeof showSimpleToast === 'function') showSimpleToast('🎁', t('grandfather_granted'), 6000);
+  return true;
+}
+function checkGrandfatherAuto() {
+  var cutoff = _cfg('grandfather.cutoff', null);
+  if (!cutoff) return;
+  var seen = parseInt(localStorage.getItem('octile_first_seen') || '0');
+  if (seen && seen < Date.parse(cutoff)) grantGrandfather();
+}
+function claimGrandfather() {
+  var key = (typeof getBrowserUUID === 'function') ? getBrowserUUID() : '';
+  fetch(WORKER_URL + '/grandfather/claim', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ claim_key: key, source: 'self' })
+  }).then(function(r) { return r.json(); }).then(function(d) {
+    if (d.status === 'granted') grantGrandfather();
+    else if (typeof showSimpleToast === 'function') showSimpleToast('⏳', t('grandfather_closed'), 4000);
+  }).catch(function() {});
+}
+
 var _diamondAnimFrame = 0;
 function updateDiamondDisplay() {
   const el = document.getElementById('diamond-value');

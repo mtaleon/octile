@@ -61,10 +61,12 @@
 - [ ] Android Billing Library + JS bridge
 - [ ] 解鎖畫面 UI（試玩一關 → 兩按鈕、餘額不足顯示差額）
 - [x] ~~購買後觸發 FullPack 下載~~ pack 人人下載，作廢
-- [ ] 舊付費玩家送全開+3600鑽，三層判定：
-      1. 自動：firstInstallTime/存檔 < 免費化日期
-      2. email magic link：免費化前推版提示綁定，帳號註冊 < 免費化日期
-      3. 自助領按鈕：不驗證，後台計數上限 100 個 + 截止日，滿/到期關門
+- [x] 舊付費玩家送全開+3600鑽，三層判定（xsw 42bcc00 + 前端）：
+      1. 自動：octile_first_seen 蓋章 < config grandfather.cutoff
+      2. email magic link：/auth/me grandfather_eligible（帳號註冊 < cutoff）
+      3. 自助領按鈕：不驗證，後台上限 100 + 截止日（預設 cutoff+180天）
+      免費化時設定：config grandfather.cutoff + 後台 OCTILE_GRANDFATHER_CUTOFF 同日
+      注意：first_seen 蓋章版要先上架一陣子，舊玩家更新到才有章
 - [ ] 驗證 game_octile 事件進後台（handoff todo #1）
 - [x] /level total=23008 是預設 transforms=8 的 easy 數；前台改跟 puzzleSet，DC 保持 8（176e2d5）
 
