@@ -12,8 +12,8 @@
   例外：買鑽石的 purchaseToken 要送後台驗證才入帳（擋假收據）
 - 引流：每日挑戰當引子（免費玩家嚐高難度），不做 demo caps、不主動彈推銷
   點鎖定世界 → 試玩一關 → 解鎖畫面（直接買 / 鑽石兩按鈕）
-- Pack 不拆四包：任一解鎖後下載既有 FullPack 一包，UI 鎖未買世界
-  免費玩家：MiniPack 88 關（底庫+試吃，不賣不鎖）+ API 逐關
+- Pack 不拆四包、人人下載（68KB，ordering 主控權+防大陸克隆，簽名驗證）
+  UI 鎖未買世界；MiniPack 88 關離線底庫
 - 鑽石包：300/0.99、1,000/2.99、3,600/6.99
 
 ## 經濟數字（錨：1 hint = 30 鑽）
@@ -22,20 +22,19 @@
 - 每日挑戰獎勵 15；每日任務單項 5-25、全完成 bonus 30
 - 簽到 base 3 × 連續天數（上限7）；成就已砍至舊值/3
 
-## 已改（未 commit）
+## 已改（皆已 commit）
 - [x] 成就鑽石 /3（06-economy.js）
 - [x] 主題價 x3（11-init.js + config.json themeCosts）
 - [x] 每日任務獎勵砍半（09-auth.js）、bonus 50→30（config）
 - [x] 簽到 baseDiamonds 5→3（config）
-- [x] 07-game.js 首通判定+難度表 diff（給過兩次，還沒套！）
-      含結算顯示改 _baseDiamonds+chapterBonus+_dcDiamondBonus
+- [x] 07-game.js 首通判定+難度表、結算顯示 _diamondsEarned
 
 ## 待掃：前後台不一致
 - [x] A grade test 舊紅：寫死舊 par，已對齊 config（Playwright 16 分鐘/11 條，慎跑）
 - [x] 新手村無經濟價值：已確認 checkWin 提前 return，不發鑽/EXP/體力
 ### 前台
 - [x] ENERGY_RESTORE_COST=50 入口移除（體力不賣）
-- [x] Hint 免費 3 次/天 vs 30 鑽：免費管道留多少未定
+- [x] Hint 免費 1 次/天（config maxPerDay=1），之後 30 鑽
 - [x] 鑽石同步 MAX 合併（09-auth 1044/1145/1175）花掉會復活
 - [x] 07-game 獎勵顯示統一 _diamondsEarned（92e8a79）
 - [x] blockUnsolved 世界內順序鎖、world_lock 管購買，兩層分工；flag 讀取層修好（abd0278）
