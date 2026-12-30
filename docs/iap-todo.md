@@ -50,9 +50,9 @@
 ### 後台（xsw/octile_api.py）
 - [x] 獎勵計算自己發 diamonds=1（:2042），與前台新表對齊或停發
 - [x] sync MAX 合併（test 明寫 higher updates）改掉
-- [ ] score_diamonds 彙總方式確認
+- [x] score_diamonds 是舊紀錄 SUM、前台沒讀，已拔（xsw 4a0925a）
 - [x] /level/{level}/puzzle 不驗解鎖（防君子不防小人，接受）
-- [ ] config 是否有後台副本與前台打架
+- [x] 後台無經濟 config 副本；EXP 對齊，PAR_TIMES 後台漏跟已對齊 30/60/90/150（xsw）
 - [x] pack 簽名 key 遺失→生新鑰匙重簽（bc9ba76/d2c7fee）；待上傳 /tmp/packs 到 GitLab 機，先上傳再部署 config
 - [ ] private key 備份位置：____（octile/keys/ 只存本機，gitignore）
 
