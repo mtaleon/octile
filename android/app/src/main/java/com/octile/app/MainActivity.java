@@ -206,7 +206,8 @@ public class MainActivity extends Activity {
         }
         QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
             .setProductList(products).build();
-        billingClient.queryProductDetailsAsync(params, (result, detailsList) -> {
+        billingClient.queryProductDetailsAsync(params, (result, queryResult) -> {
+            java.util.List<ProductDetails> detailsList = queryResult.getProductDetailsList();
             if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) return;
             StringBuilder json = new StringBuilder("{");
             boolean first = true;
