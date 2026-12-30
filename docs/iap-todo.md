@@ -44,8 +44,8 @@
 - [x] diamond_multiplier 先關（現況即關）；happy hours 定時 FOMO 與體力善意反向，上線前改適當獎勵
 - [x] isLevelUnlocked 讀 entitlement（world_lock 時）；每日任務池同步改
 - [x] DC 的 FullPack guard 拿掉（bc9ba76）
-- [ ] FullPack 假設盤點：01-data 18處、06-economy 1處、07-game 1處
-      分類：多餘的門拿掉 / 需 pack 改 fallback / 解鎖判定統一
+- [x] FullPack 盤點：01-data 全 fallback 無門；06-economy DC 卡門拿掉（7c0689f）；pack 人人下載（5b6b663）
+- 設計註記：pack 目的是 ordering 主控權 + 防大陸克隆，簽名驗證是重點；world_lock 只鎖 UI
 ### 後台（xsw/octile_api.py）
 - [x] 獎勵計算自己發 diamonds=1（:2042），與前台新表對齊或停發
 - [x] sync MAX 合併（test 明寫 higher updates）改掉
