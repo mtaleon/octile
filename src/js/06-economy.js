@@ -207,9 +207,16 @@ function getDiamonds() {
   return parseInt(localStorage.getItem('octile_diamonds') || '0');
 }
 
-function addDiamonds(amount) {
+function addDiamonds(amount, reason) {
   const total = Math.max(0, getDiamonds() + amount);
   localStorage.setItem('octile_diamonds', total);
+  try {
+    var log = JSON.parse(localStorage.getItem('octile_diamond_log') || '[]');
+    log.push({ t: Date.now(), amount: amount, balance: total,
+      reason: reason || ((new Error().stack || '').split('\n')[2] || '').trim().slice(0, 60) });
+    if (log.length > 200) log = log.slice(-200);
+    localStorage.setItem('octile_diamond_log', JSON.stringify(log));
+  } catch (e) {}
   updateDiamondDisplay();
   if (amount > 0) fxDiamondSparkle(document.getElementById('diamond-display'));
   return total;
@@ -226,7 +233,7 @@ function grantGrandfather() {
   if (localStorage.getItem('octile_grandfather') === '1') return false;
   localStorage.setItem('octile_grandfather', '1');
   localStorage.setItem('octile_unlock_all', '1');
-  addDiamonds(_cfg('grandfather.diamonds', 3600));
+  addDiamonds(_cfg('grandfather.diamonds', 3600), 'grandfather');
   if (typeof showSimpleToast === 'function') showSimpleToast('🎁', t('grandfather_granted'), 6000);
   return true;
 }
@@ -264,13 +271,13 @@ window.onBillingPurchase = function(productId, token, orderId) {
       if (localStorage.getItem('octile_unlock_all') !== '1') {
         var owned = ['medium','hard','hell'].filter(function(w){
           return localStorage.getItem('octile_unlock_' + w) === '1'; }).length;
-        if (owned > 0) addDiamonds(owned * 1500);
+        if (owned > 0) addDiamonds(owned * 1500, 'world_all_compensation');
       }
       localStorage.setItem('octile_unlock_all', '1');
     }
     else if (productId.indexOf('world_') === 0)
       localStorage.setItem('octile_unlock_' + productId.slice(6), '1');
-    else if (d.status === 'granted' && d.diamonds > 0) addDiamonds(d.diamonds);
+    else if (d.status === 'granted' && d.diamonds > 0) addDiamonds(d.diamonds, 'iap:' + productId);
     if (productId.indexOf('diamonds_') === 0 && window.OctileBridge)
       OctileBridge.billingConsume(token);
     if (typeof showSimpleToast === 'function') showSimpleToast('🔓', t('unlock_done'), 3000);
@@ -319,6 +326,21 @@ function showUnlockModal(level) {
   });
 }
 
+function showDiamondHistory() {
+  var log = [];
+  try { log = JSON.parse(localStorage.getItem('octile_diamond_log') || '[]'); } catch (e) {}
+  var links = log.slice(-10).reverse().map(function(e) {
+    var d = new Date(e.t);
+    var when = (d.getMonth()+1) + '/' + d.getDate() + ' ' +
+      String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    return { text: when + '  ' + (e.amount > 0 ? '+' : '') + e.amount +
+      ' 💎 → ' + e.balance + '  ' + e.reason, action: function() { showDiamondHistory(); } };
+  });
+  showRewardModal({ title: t('shop_history_title'),
+    reason: links.length ? '' : t('shop_history_empty'), hideRewards: true,
+    primary: { text: t('reward_continue') }, links: links });
+}
+
 function showShopModal() {
   if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('shop_view', { level: 'shop' });
   var shop = _cfg('shop', {});
@@ -339,6 +361,7 @@ function showShopModal() {
   links.push({ text: t('unlock_restore'), action: function() {
     if (window.OctileBridge && OctileBridge.billingRestore) OctileBridge.billingRestore();
   }});
+  links.push({ text: t('shop_history'), action: function() { showDiamondHistory(); } });
   showRewardModal({
     title: t('shop_title'),
     reason: allOwned ? t('shop_owned_all')
@@ -465,7 +488,7 @@ function doDailyCheckin() {
   const reward = baseDiamonds * comboDay;
   const newData = { lastDate: today, combo: combo };
   localStorage.setItem('octile_daily_checkin', JSON.stringify(newData));
-  addDiamonds(reward);
+  addDiamonds(reward, 'daily_checkin');
   return { reward, combo };
 }
 
@@ -499,7 +522,7 @@ function claimAchievementDiamonds(achId) {
   if (!ach) return 0;
   claimed[achId] = Date.now();
   localStorage.setItem('octile_ach_claimed', JSON.stringify(claimed));
-  addDiamonds(ach.diamonds);
+  addDiamonds(ach.diamonds, 'achievement:' + achId);
   return ach.diamonds;
 }
 

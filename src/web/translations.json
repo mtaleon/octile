@@ -736,7 +736,10 @@
     "shop_title": "Shop",
     "shop_balance": "You have {balance} 💎",
     "shop_diamonds": "{amount} 💎 · {price}",
-    "shop_owned_all": "All worlds unlocked ✓"
+    "shop_owned_all": "All worlds unlocked ✓",
+    "shop_history": "💎 History",
+    "shop_history_title": "Diamond history",
+    "shop_history_empty": "No records yet"
   },
   "zh": {
     "lang_btn": "EN",
@@ -1472,6 +1475,9 @@
     "shop_title": "商店",
     "shop_balance": "你有 {balance} 💎",
     "shop_diamonds": "{amount} 💎 · {price}",
-    "shop_owned_all": "全部世界已解鎖 ✓"
+    "shop_owned_all": "全部世界已解鎖 ✓",
+    "shop_history": "💎 紀錄",
+    "shop_history_title": "鑽石紀錄",
+    "shop_history_empty": "還沒有紀錄"
   }
 }
