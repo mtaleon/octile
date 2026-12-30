@@ -254,7 +254,9 @@ public class MainActivity extends Activity {
         for (String productId : purchase.getProducts()) {
             jsCall("onBillingPurchase", "\"" + productId + "\",\""
                 + purchase.getPurchaseToken() + "\",\""
-                + (purchase.getOrderId() == null ? "" : purchase.getOrderId()) + "\"");
+                + (purchase.getOrderId() == null ? "" : purchase.getOrderId()) + "\","
+                + org.json.JSONObject.quote(purchase.getOriginalJson()) + ","
+                + org.json.JSONObject.quote(purchase.getSignature()) + "");
         }
         // Non-consumables: acknowledge. Consumables are consumed by JS
         // after backend receipt, via billingConsume.

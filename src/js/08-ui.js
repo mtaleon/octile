@@ -72,7 +72,7 @@ function showWelcomeState() {
 
 function startGame(puzzleNumber) {
   if (puzzleNumber !== 0) _villageLevel = 0;
-  if (_feature('energy') && !_isDailyChallenge && !_villageLevel && !hasEnoughEnergy()) { showEnergyModal(true); return; }
+  if (_feature('energy') && !_isDailyChallenge && !_villageLevel && !hasEnoughEnergy(puzzleNumber)) { showEnergyModal(true); return; }
   const welcome = document.getElementById('welcome-panel');
   if (welcome && !welcome.classList.contains('hidden')) {
     welcome.classList.add('anim-out');

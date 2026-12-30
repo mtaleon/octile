@@ -760,9 +760,7 @@ function checkWin() {
   // Deduct energy (daily challenge is free; skip entirely on Electron)
   var cost = 0, totalLeft = 99;
   if (_feature('energy')) {
-    cost = _isDailyChallenge ? 0 : energyCost(elapsed);
-    if (!_isDailyChallenge) deductEnergy(cost);
-    if (!_isDailyChallenge) updateDailyStats(cost);
+    cost = _isDailyChallenge ? 0 : (clearEnergyCharge(currentPuzzleNumber) || 0);
     var remainingPlays = Math.floor(getEnergyState().points);
     var dailyStatsNow = getDailyStats();
     var freePlayLeft = dailyStatsNow.puzzles === 0 ? 1 : 0;

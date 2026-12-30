@@ -32,7 +32,14 @@ function deductEnergy(cost) {
   updateEnergyDisplay();
 }
 
-function hasEnoughEnergy() {
+function hasEnoughEnergy(puzzleNumber) {
+  // Already charged for this unsolved puzzle: re-entry is free
+  if (puzzleNumber) {
+    try {
+      var _m = JSON.parse(localStorage.getItem('octile_energy_charged') || '{}');
+      if (_m[puzzleNumber] !== undefined) return true;
+    } catch (e) {}
+  }
   if (!_feature('energy')) return true;
   if (_debugUnlimitedEnergy) return true;
   // First puzzle of the day is always free
@@ -94,6 +101,31 @@ function updateDailyStats(cost) {
   stats.puzzles += 1;
   stats.spent += cost;
   localStorage.setItem('octile_energy_day', JSON.stringify(stats));
+}
+
+// Charge once per unsolved puzzle, on first placement. Re-entering the
+// same puzzle is free until solved; solving clears the charge record.
+function chargeEnergyForPuzzle() {
+  if (!_feature('energy')) return;
+  if (typeof _villageLevel !== 'undefined' && _villageLevel) return;
+  if (typeof _isDailyChallenge !== 'undefined' && _isDailyChallenge) return;
+  if (typeof currentPuzzleNumber === 'undefined' || !currentPuzzleNumber) return;
+  var map = {};
+  try { map = JSON.parse(localStorage.getItem('octile_energy_charged') || '{}'); } catch (e) {}
+  if (map[currentPuzzleNumber] !== undefined) return;
+  var cost = energyCost(0);
+  deductEnergy(cost);
+  updateDailyStats(cost);
+  map[currentPuzzleNumber] = cost;
+  localStorage.setItem('octile_energy_charged', JSON.stringify(map));
+}
+function clearEnergyCharge(puzzleNumber) {
+  var map = {};
+  try { map = JSON.parse(localStorage.getItem('octile_energy_charged') || '{}'); } catch (e) {}
+  var cost = map[puzzleNumber];
+  delete map[puzzleNumber];
+  localStorage.setItem('octile_energy_charged', JSON.stringify(map));
+  return cost;
 }
 
 function formatTimeHMS(totalSec) {
@@ -259,11 +291,11 @@ var _billingPrices = {};
 window.onBillingPrices = function(prices) { _billingPrices = prices || {}; };
 window.onBillingError = function(msg) { console.warn('[billing]', msg);
   if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('purchase_fail', {}); };
-window.onBillingPurchase = function(productId, token, orderId) {
+window.onBillingPurchase = function(productId, token, orderId, signedData, signature) {
   fetch(WORKER_URL + '/iap/receipt', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ product_id: productId, purchase_token: token,
-      order_id: orderId || '', browser_uuid: (typeof getBrowserUUID === 'function') ? getBrowserUUID() : '' })
+      order_id: orderId || '', signed_data: signedData || '', signature: signature || '', browser_uuid: (typeof getBrowserUUID === 'function') ? getBrowserUUID() : '' })
   }).then(function(r) { return r.json(); }).then(function(d) {
     if (d.status !== 'granted' && d.status !== 'already') return;
     if (typeof _sendFunnelEvent === 'function') _sendFunnelEvent('purchase_success', { product_id: productId });

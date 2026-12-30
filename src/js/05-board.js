@@ -320,7 +320,7 @@ function onBoardCellTap(e, row, col) {
     selectedPiece.placed = true;
     selectedPiece = null;
     document.body.classList.remove('piece-selected');
-    piecesPlacedCount++;
+    piecesPlacedCount++; chargeEnergyForPuzzle();
     playSound('place'); haptic(15);
     renderBoard(); triggerSnap();
     renderPool();
@@ -662,7 +662,7 @@ function onPiecePointerDown(e, piece) {
         placePiece(sh, startR, startC, dragPiece.id);
         recordMove(dragPiece.id, sh, startR, startC);
         dragPiece.placed = true;
-        piecesPlacedCount++;
+        piecesPlacedCount++; chargeEnergyForPuzzle();
         playSound('place'); haptic(15);
         renderBoard();
         renderPool();
@@ -765,7 +765,7 @@ function onDragEnd(e) {
     placePiece(shape, startR, startC, dragPiece.id);
     recordMove(dragPiece.id, shape, startR, startC);
     dragPiece.placed = true;
-    piecesPlacedCount++;
+    piecesPlacedCount++; chargeEnergyForPuzzle();
     playSound('place'); haptic(15);
     renderBoard(); triggerSnap();
     renderPool();

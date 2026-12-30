@@ -1,7 +1,11 @@
 // --- Event listeners (replaces inline onclick) ---
 
 // Header buttons
-document.getElementById('menu-btn').addEventListener('click', returnToWelcome);
+document.getElementById('menu-btn').addEventListener('click', () => {
+  if (typeof gameStarted !== 'undefined' && gameStarted && !gameOver)
+    document.getElementById('quit-confirm-modal').classList.add('show');
+  else returnToWelcome();
+});
 document.getElementById('pause-btn').addEventListener('click', pauseGame);
 document.getElementById('pause-play-btn').addEventListener('click', resumeGame);
 document.getElementById('pause-overlay').addEventListener('click', (e) => {
@@ -582,7 +586,7 @@ function _kbPlaceAtCursor() {
     recordMove(selectedPiece.id, shape, startR, startC);
     selectedPiece.placed = true;
     selectedPiece = null;
-    piecesPlacedCount++;
+    piecesPlacedCount++; chargeEnergyForPuzzle();
     playSound('place'); haptic(15);
     renderBoard(); triggerSnap();
     renderPool();
