@@ -44,16 +44,17 @@
 - [ ] diamond_multiplier / happy hours 去留
 - [ ] isLevelUnlocked 改讀 entitlement（購買/d鑽石 flag），
       每日任務池 unlocked 邏輯同步改
-- [ ] DC 的 FullPack guard 拿掉（DC 走 API，免費可玩）
+- [x] DC 的 FullPack guard 拿掉（bc9ba76）
 - [ ] FullPack 假設盤點：01-data 18處、06-economy 1處、07-game 1處
       分類：多餘的門拿掉 / 需 pack 改 fallback / 解鎖判定統一
 ### 後台（xsw/octile_api.py）
 - [x] 獎勵計算自己發 diamonds=1（:2042），與前台新表對齊或停發
 - [x] sync MAX 合併（test 明寫 higher updates）改掉
 - [ ] score_diamonds 彙總方式確認
-- [ ] /level/{level}/puzzle 是否驗解鎖（防君子可不驗，要知現況）
+- [x] /level/{level}/puzzle 不驗解鎖（防君子不防小人，接受）
 - [ ] config 是否有後台副本與前台打架
-- [ ] pack 下載 URL 還活著嗎、簽名 key vs config 空 publicKey
+- [x] pack 簽名 key 遺失→生新鑰匙重簽（bc9ba76/d2c7fee）；待上傳 /tmp/packs 到 GitLab 機，先上傳再部署 config
+- [ ] private key 備份位置：____（octile/keys/ 只存本機，gitignore）
 
 ## 內購實作（掃完再做）
 - [ ] Play Console 建商品：3 世界包 + 全解鎖（非消耗品）、3 鑽石包（消耗品）
@@ -64,4 +65,8 @@
 - [ ] 購買/restore 後觸發 FullPack 下載；已解鎖未下載狀態 UI
 - [ ] 舊付費玩家全開判定（改免費前先確認舊購買紀錄查得到，付費→免費不可逆）
 - [ ] 驗證 game_octile 事件進後台（handoff todo #1）
-- [ ] 後台 /level 回 total=23008（含 transforms 舊數），與 11378 對不上
+- [x] /level total=23008 是預設 transforms=8 的 easy 數；前台改跟 puzzleSet，DC 保持 8（176e2d5）
+
+## 以後
+- [ ] 節日主題包（halloween 已在 themeCosts，低成本應景更新）
+- [ ] 主題捲動定位用 THEMES 索引非 visibleThemes，pure 下付費主題為當前時捲錯位（不傷功能）
