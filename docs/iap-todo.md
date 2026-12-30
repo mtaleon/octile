@@ -64,3 +64,4 @@
 - [ ] 購買/restore 後觸發 FullPack 下載；已解鎖未下載狀態 UI
 - [ ] 舊付費玩家全開判定（改免費前先確認舊購買紀錄查得到，付費→免費不可逆）
 - [ ] 驗證 game_octile 事件進後台（handoff todo #1）
+- [ ] 後台 /level 回 total=23008（含 transforms 舊數），與 11378 對不上
