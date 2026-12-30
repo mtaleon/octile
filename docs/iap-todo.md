@@ -76,4 +76,4 @@
 
 ## 以後
 - [ ] 節日主題包（halloween 已在 themeCosts，低成本應景更新）
-- [ ] 主題捲動定位用 THEMES 索引非 visibleThemes，pure 下付費主題為當前時捲錯位（不傷功能）
+- [x] 主題捲動定位改 visibleThemes 索引

@@ -150,7 +150,7 @@ function renderThemeGrid() {
   });
   grid.innerHTML = html;
   // Scroll to active theme on first render
-  var activeIdx = THEMES.findIndex(th => th.id === cur);
+  var activeIdx = visibleThemes.findIndex(th => th.id === cur);
   if (activeIdx >= 0) {
     var vis = _themeVisibleCount();
     _themeScrollIdx = Math.max(0, activeIdx - Math.floor(vis / 2));
