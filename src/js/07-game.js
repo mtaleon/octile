@@ -471,10 +471,8 @@ function _showWinRewardModal() {
   var rewards = [];
   if (_feature('win_meta')) {
     rewards.push({ icon: '\u2B50', value: d.expEarned, label: 'EXP' });
-    var diamonds = 1 + (d.chapterBonus || 0);
     var _mult = typeof getActiveMultiplier === 'function' ? getActiveMultiplier() : 1;
-    var _dcBonus = _isDailyChallenge ? 5 : 0;
-    rewards.push({ icon: '\uD83D\uDC8E', value: diamonds * _mult + _dcBonus, label: _dcBonus > 0 ? '(+5 bonus)' : (_mult > 1 ? '(' + _mult + 'x)' : '') });
+    rewards.push({ icon: '\uD83D\uDC8E', value: d.diamondsEarned || 0, label: _isDailyChallenge ? '(+15 bonus)' : (_mult > 1 ? '(' + _mult + 'x)' : '') });
     if (d.newlyUnlocked && d.newlyUnlocked.length > 0) {
       rewards.push({ icon: '\uD83C\uDFC6', value: d.newlyUnlocked[0].diamonds || 0, label: t('ach_' + d.newlyUnlocked[0].id) });
     }
@@ -814,6 +812,8 @@ function checkWin() {
     }
   }
 
+  var _diamondsEarned = applyDiamondMultiplier(_baseDiamonds + chapterBonus) + _dcDiamondBonus;
+
   // --- Daily Tasks & Multiplier hooks ---
   if (_feature('daily_tasks')) {
     updateDailyTaskCounters(grade, elapsed, currentLevel || 'easy');
@@ -865,7 +865,7 @@ function checkWin() {
 
   // Store win data for 3-step flow
   _winData = {
-    elapsed, isNewBest, prevBest, grade, expEarned, chapterBonus,
+    elapsed, isNewBest, prevBest, grade, expEarned, chapterBonus, diamondsEarned: _diamondsEarned,
     totalUnique, totalSolved, isFirstClear, improvement,
     newlyUnlocked, isLevelComplete, levelTotal,
     cost, totalLeft, motivation: getWinMotivation(totalUnique, isFirstClear, isNewBest, prevBest, elapsed, improvement),
@@ -928,7 +928,7 @@ function checkWin() {
     var expReason = t('reward_exp_grade').replace('{grade}', grade).replace('{level}', t('level_' + (currentLevel || 'easy')));
     rewardsHtml += '<div class="win-reward-line" style="animation-delay:0s">\u2B50 +' + expEarned + ' EXP <span class="win-reward-reason">' + expReason + '</span></div>';
     var diamondReason = chapterBonus > 0 ? t('reward_diamond_chapter') : t('reward_diamond_base');
-    rewardsHtml += '<div class="win-reward-line" style="animation-delay:0.2s">\uD83D\uDC8E +' + (_baseDiamonds + chapterBonus + _dcDiamondBonus) + ' ' + t('win_diamonds_label') + ' <span class="win-reward-reason">' + diamondReason + '</span></div>';
+    rewardsHtml += '<div class="win-reward-line" style="animation-delay:0.2s">\uD83D\uDC8E +' + _diamondsEarned + ' ' + t('win_diamonds_label') + ' <span class="win-reward-reason">' + diamondReason + '</span></div>';
     if (newlyUnlocked.length > 0) {
       for (var ni = 0; ni < newlyUnlocked.length; ni++) {
         var ach = newlyUnlocked[ni];
