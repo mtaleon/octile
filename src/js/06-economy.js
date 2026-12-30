@@ -1054,15 +1054,7 @@ function renderDailyChallengeCard() {
   el.style.display = '';
   var date = getDailyChallengeDate();
 
-  // Check if FullPack is ready (required for DC)
-  var packReady = !!(_fullPackReader && _fullPackReader.hasOrdering);
-
-  if (!packReady) {
-    el.innerHTML = '<div class="dc-header"><span class="dc-icon">&#9728;&#65039;</span><span class="dc-title">' + t('daily_challenge') + '</span></div>'
-      + '<div class="dc-offline">' + t('dc_downloading') + '</div>';
-    el.classList.add('dc-disabled');
-    return;
-  }
+  // DC fetches via API; FullPack is only an offline fallback, not a gate
   el.classList.remove('dc-disabled');
 
   var rows = '';

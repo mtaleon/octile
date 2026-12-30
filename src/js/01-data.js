@@ -197,7 +197,7 @@ function getEffectiveLevelTotal(level) {
     var packTotal = _fullPackReader.getLevelTotal(level);
     if (packTotal > 0) total = packTotal;
   }
-  if (!isOnline() && !_fullPackReader) return Math.min(total, OFFLINE_LEVEL_MAX);
+  if (_backendOnline === false && !_fullPackReader) return Math.min(total, OFFLINE_LEVEL_MAX);
   if (_isDemoMode) {
     // Use config demoCaps if available, fallback to default
     var caps = (_appConfig.demoCaps && _appConfig.demoCaps[level]) || DEMO_LEVEL_CAPS[level] || 50;
