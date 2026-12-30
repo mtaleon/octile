@@ -34,7 +34,7 @@
 ### 前台
 - [ ] ENERGY_RESTORE_COST=50 入口移除（體力不賣）
 - [ ] Hint 免費 3 次/天 vs 30 鑽：免費管道留多少未定
-- [ ] 鑽石同步 MAX 合併（09-auth 1044/1145/1175）花掉會復活
+- [x] 鑽石同步 MAX 合併（09-auth 1044/1145/1175）花掉會復活
 - [ ] 07-game:474 送後台 diamonds 仍是 1+chapterBonus
 - [ ] blockUnsolved 與付費鎖並存邏輯
 - [ ] demo caps 移除（DEMO_LEVEL_CAPS / _isDemoMode）
@@ -46,8 +46,8 @@
 - [ ] FullPack 假設盤點：01-data 18處、06-economy 1處、07-game 1處
       分類：多餘的門拿掉 / 需 pack 改 fallback / 解鎖判定統一
 ### 後台（xsw/octile_api.py）
-- [ ] 獎勵計算自己發 diamonds=1（:2042），與前台新表對齊或停發
-- [ ] sync MAX 合併（test 明寫 higher updates）改掉
+- [x] 獎勵計算自己發 diamonds=1（:2042），與前台新表對齊或停發
+- [x] sync MAX 合併（test 明寫 higher updates）改掉
 - [ ] score_diamonds 彙總方式確認
 - [ ] /level/{level}/puzzle 是否驗解鎖（防君子可不驗，要知現況）
 - [ ] config 是否有後台副本與前台打架
