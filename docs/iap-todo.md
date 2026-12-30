@@ -31,13 +31,15 @@
       含結算顯示改 _baseDiamonds+chapterBonus+_dcDiamondBonus
 
 ## 待掃：前後台不一致
+- [ ] A grade test 舊紅（線上本地都紅，與經濟改動無關）
+- [x] 新手村無經濟價值：已確認 checkWin 提前 return，不發鑽/EXP/體力
 ### 前台
-- [ ] ENERGY_RESTORE_COST=50 入口移除（體力不賣）
-- [ ] Hint 免費 3 次/天 vs 30 鑽：免費管道留多少未定
+- [x] ENERGY_RESTORE_COST=50 入口移除（體力不賣）
+- [x] Hint 免費 3 次/天 vs 30 鑽：免費管道留多少未定
 - [x] 鑽石同步 MAX 合併（09-auth 1044/1145/1175）花掉會復活
 - [ ] 07-game:474 送後台 diamonds 仍是 1+chapterBonus
 - [ ] blockUnsolved 與付費鎖並存邏輯
-- [ ] demo caps 移除（DEMO_LEVEL_CAPS / _isDemoMode）
+- [ ] Steam 上架前全掃 demo（DEMO_LEVEL_CAPS/_isDemoMode 只影響 Electron，Android 世界鎖另計）
 - [ ] paid_themes flag 意義重定
 - [ ] diamond_multiplier / happy hours 去留
 - [ ] isLevelUnlocked 改讀 entitlement（購買/d鑽石 flag），

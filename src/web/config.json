@@ -8,6 +8,7 @@
     "hints": false,
     "paid_themes": false,
     "blockUnsolved": true,
+    "world_lock": false,
     "diamond_multiplier": false,
     "daily_tasks": false,
     "achievements": false,

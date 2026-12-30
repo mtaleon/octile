@@ -314,7 +314,14 @@ function _getDCLevelTotal(level) {
   return OFFLINE_LEVEL_TOTALS_8[level] || 0;
 }
 
+function isWorldOwned(level) {
+  if (level === 'easy') return true; // grassland is the free base game
+  return localStorage.getItem('octile_unlock_all') === '1'
+      || localStorage.getItem('octile_unlock_' + level) === '1';
+}
+
 function isLevelUnlocked(level) {
+  if (_feature('world_lock')) return isWorldOwned(level); // paid expansion packs
   if (!isBlockUnsolved()) return true; // all levels unlocked when free
   const idx = LEVELS.indexOf(level);
   if (idx <= 0) return true; // easy is always unlocked
