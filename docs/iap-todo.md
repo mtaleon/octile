@@ -31,7 +31,7 @@
       含結算顯示改 _baseDiamonds+chapterBonus+_dcDiamondBonus
 
 ## 待掃：前後台不一致
-- [ ] A grade test 舊紅（線上本地都紅，與經濟改動無關）
+- [x] A grade test 舊紅：寫死舊 par，已對齊 config（Playwright 16 分鐘/11 條，慎跑）
 - [x] 新手村無經濟價值：已確認 checkWin 提前 return，不發鑽/EXP/體力
 ### 前台
 - [x] ENERGY_RESTORE_COST=50 入口移除（體力不賣）
