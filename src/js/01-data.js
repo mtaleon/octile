@@ -188,7 +188,15 @@ let currentSlot = 0; // 1-based slot within current level
 //   Hell    5 (½ chapter,  ~15 min) — just a glimpse
 // Total: ~85 puzzles, ~1.5h play. CTA also triggers at 10 total solves (whichever first).
 // Can be overridden via config.demoCaps for build variants.
-var DEMO_LEVEL_CAPS = { easy: 50, medium: 20, hard: 10, hell: 5 };
+var DEMO_LEVEL_CAPS = { easy: 50, medium: 20, hard: 10, hell: 8 }; // 88 total
+
+// Web has no payment: cap at 88 puzzles, funnel to Play Store IAP.
+// Daily challenge unaffected (uses _getDCLevelTotal). Off until webCap=true.
+function _isWebCapped() {
+  return !_isElectron && !window.OctileBridge
+    && typeof _cfg === 'function' && _cfg('webCap', false)
+    && localStorage.getItem('octile_unlock_all') !== '1';
+}
 
 function getEffectiveLevelTotal(level) {
   var total = _levelTotals[level] || 0;
@@ -198,9 +206,9 @@ function getEffectiveLevelTotal(level) {
     if (packTotal > 0) total = packTotal;
   }
   if (_backendOnline === false && !_fullPackReader) return Math.min(total, OFFLINE_LEVEL_MAX);
-  if (_isDemoMode) {
-    // Use config demoCaps if available, fallback to default
-    var caps = (_appConfig.demoCaps && _appConfig.demoCaps[level]) || DEMO_LEVEL_CAPS[level] || 50;
+  if (_isDemoMode || _isWebCapped()) {
+    var capCfg = _isDemoMode ? _appConfig.demoCaps : _appConfig.webCaps;
+    var caps = (capCfg && capCfg[level]) || DEMO_LEVEL_CAPS[level] || 50;
     return Math.min(total, caps);
   }
   return total;

@@ -147,5 +147,13 @@
         "priceUsd": 6.99
       }
     ]
-  }
+  },
+  "webCap": false,
+  "webCaps": {
+    "easy": 50,
+    "medium": 20,
+    "hard": 10,
+    "hell": 8
+  },
+  "playStoreUrl": "https://play.google.com/store/apps/details?id=com.octile.app"
 }

@@ -62,6 +62,8 @@
 - [ ] Worker guard allowlist 擴漏斗事件（商店曝光/點擊/成敗）
 - [ ] Android Billing Library + JS bridge
 - [ ] 解鎖畫面 UI（試玩一關 → 兩按鈕、餘額不足顯示差額）
+- [x] web 無收費：88 關 cap（50/20/10/8）+ Play Store CTA，每日挑戰不砍；
+      config webCap 預設關，免費化當天開；unlock_all 不受 cap
 - [x] ~~購買後觸發 FullPack 下載~~ pack 人人下載，作廢
 - [x] 舊付費玩家送全開+3600鑽，三層判定（xsw 42bcc00 + 前端）：
       1. 自動：octile_first_seen 蓋章 < config grandfather.cutoff

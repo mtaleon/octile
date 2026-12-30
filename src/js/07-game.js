@@ -1068,6 +1068,18 @@ async function nextPuzzle() {
     const total = getEffectiveLevelTotal(currentLevel);
     if (total > 0 && currentSlot >= total) {
       // Level/demo cap reached — show respectful CTA in demo, otherwise return to welcome
+      if (_isWebCapped()) {
+        showRewardModal({
+          title: t('web_cta_title'),
+          reason: t('web_cta_body'),
+          hideRewards: true,
+          primary: { text: t('web_cta_buy'), action: function() {
+            window.open(_cfg('playStoreUrl', 'https://play.google.com/store/apps/details?id=com.octile.app'), '_blank');
+          }},
+          secondary: { text: t('demo_cta_keep'), action: function() { returnToWelcome(); } }
+        });
+        return;
+      }
       if (_isDemoMode) {
         showRewardModal({
           title: t('demo_cta_title'),
