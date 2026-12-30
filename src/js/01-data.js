@@ -12,7 +12,7 @@ const _puzzleCache = {};
 
 // --- Beginner village: 5 levels, hardcoded, offline ---
 // Grey cells [g1, g2a, g2b, g3a, g3b, g3c], same board all 5 levels
-const VILLAGE_CELLS = [2, 0, 1, 5, 6, 7];
+const VILLAGE_CELLS = [19, 7, 15, 61, 62, 63]; // easy slot 50 board; village gives this one away, not #1
 // Piece order: red1,red2,white1,white2,blue1,blue2,yel1,yel2
 const VILLAGE = [
   { placed: 254, rotated: 0, text: '把這塊拖進去' },

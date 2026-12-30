@@ -729,7 +729,6 @@ function checkWin() {
       localStorage.setItem('octile_onboarded', '1');
       _villageLevel = 0;
       showSimpleToast('🎓', '出村了！', 2500);
-      setLevelProgress('easy', Math.max(getLevelProgress('easy'), 1));
       setTimeout(() => startLevel('easy'), 1600);
     }
     return;
