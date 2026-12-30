@@ -510,8 +510,11 @@ function _initPacks() {
   // Load from IDB, then check for updates
   _packReady = _loadPackFromIDB().then(function() {
     _checkOrderingMismatch();
-    // Background update check (non-blocking)
-    checkPackUpdate();
+    // Background update check (non-blocking).
+    // In world_lock mode, don't download the full pack before any purchase.
+    var _ownsExpansion = !_feature('world_lock')
+      || isWorldOwned('medium') || isWorldOwned('hard') || isWorldOwned('hell');
+    if (_ownsExpansion) checkPackUpdate();
   }).catch(function() {});
 
   return _packReady;

@@ -87,7 +87,7 @@
   "debug": false,
   "pack": {
     "releaseUrl": "https://packs.octile.eu.cc/packs/release.json",
-    "publicKey": ""
+    "publicKey": "V+u56E/O5lWtphSkMVCpqDCnXinFTzrfMwf6h4Ck/Vg="
   },
   "themeCosts": {
     "stained-glass": 1500,

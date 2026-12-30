@@ -542,12 +542,6 @@ async function startDailyChallenge(level) {
   if (!_feature('daily_challenge')) return;
   var date = getDailyChallengeDate();
 
-  // Guard: FullPack must be ready for DC
-  if (!_fullPackReader || !_fullPackReader.hasOrdering) {
-    showSimpleToast('', t('dc_pack_not_ready'));
-    return;
-  }
-
   if (_dcHasTryOrDone(date, level)) {
     var done = _dcGetDone(date, level);
     showSimpleToast('', done ? t('daily_challenge_already_done') : t('daily_challenge_already_tried'));
