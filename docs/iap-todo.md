@@ -61,7 +61,8 @@
 - [ ] Android Billing Library + JS bridge
 - [ ] 解鎖畫面 UI（試玩一關 → 兩按鈕、餘額不足顯示差額）
 - [x] ~~購買後觸發 FullPack 下載~~ pack 人人下載，作廢
-- [ ] 舊付費玩家全開判定：firstInstallTime < 免費化日期 → 全開（付費下載非內購，Billing 查不到）
+- [ ] 舊付費玩家送全開+3600鑽：自動判定 firstInstallTime/存檔 < 免費化日期；
+      重裝無訊號 → 設定放「我是舊付費玩家」自助按鈕，不驗證（防君子）
 - [ ] 驗證 game_octile 事件進後台（handoff todo #1）
 - [x] /level total=23008 是預設 transforms=8 的 easy 數；前台改跟 puzzleSet，DC 保持 8（176e2d5）
 
