@@ -59,7 +59,7 @@
       非消耗品 world_medium/world_hard/world_hell 0.99、world_all 1.99
       消耗品 diamonds_300 0.99、diamonds_1000 2.99、diamonds_3600 6.99
 - [x] 後台收據 endpoint（token 唯一鍵防重放，xsw 2ac8378）；Google 真驗證未接（verified=0）
-- [ ] Worker guard allowlist 擴漏斗事件（商店曝光/點擊/成敗）
+- [x] Worker guard 漏斗事件 shop_view/click、purchase_success/fail（待部署 worker）
 - [x] Android Billing 7.1.1 + JS bridge（89ab675，本機 gradle SSL 編不了，待 CI）
 - [x] 解鎖畫面 UI（買世界/買全部/鑽石解鎖/還原，餘額不足顯示差額）；試玩一關未做
 - [x] web 無收費：88 關 cap（50/20/10/8）+ Play Store CTA，每日挑戰不砍；
