@@ -511,10 +511,9 @@ function _initPacks() {
   _packReady = _loadPackFromIDB().then(function() {
     _checkOrderingMismatch();
     // Background update check (non-blocking).
-    // In world_lock mode, don't download the full pack before any purchase.
-    var _ownsExpansion = !_feature('world_lock')
-      || isWorldOwned('medium') || isWorldOwned('hard') || isWorldOwned('hell');
-    if (_ownsExpansion) checkPackUpdate();
+    // Pack is the ordering authority and only ~68KB: download for everyone,
+    // world_lock gates UI entitlement, not pack possession.
+    checkPackUpdate();
   }).catch(function() {});
 
   return _packReady;
