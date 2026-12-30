@@ -760,14 +760,14 @@ function claimDailyTaskReward(idx) {
   var task = data.tasks[idx];
   if (!task || task.claimed || task.progress < task.target) return;
   task.claimed = true;
-  addDiamonds(task.reward);
+  addDiamonds(task.reward, 'daily_task');
   localStorage.setItem('octile_daily_tasks', JSON.stringify(data));
   // Check if all 3 claimed for bonus
   var allClaimed = data.tasks.every(function(t) { return t.claimed; });
   var bonusAwarded = false;
   if (allClaimed && !data.bonusClaimed) {
     data.bonusClaimed = true;
-    addDiamonds(DAILY_TASK_BONUS);
+    addDiamonds(DAILY_TASK_BONUS, 'daily_task_bonus');
     localStorage.setItem('octile_daily_tasks', JSON.stringify(data));
     addMessage('daily_tasks', '\u2705', 'tasks_bonus_claimed', '', { diamonds: DAILY_TASK_BONUS });
     bonusAwarded = true;

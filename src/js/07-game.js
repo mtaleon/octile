@@ -787,7 +787,7 @@ function checkWin() {
   var _mult = getActiveMultiplier();
   var _dcDiamondBonus = _isDailyChallenge ? 15 : 0;
   var _baseDiamonds = isFirstClear ? ({easy:3, medium:6, hard:10, hell:15}[lvl] || 3) : 0;
-  addDiamonds(applyDiamondMultiplier(_baseDiamonds) + _dcDiamondBonus);
+  addDiamonds(applyDiamondMultiplier(_baseDiamonds) + _dcDiamondBonus, 'win:' + currentPuzzleNumber);
 
   // Check chapter completion bonus
   let chapterBonus = 0;
@@ -797,7 +797,7 @@ function checkWin() {
     const newProgress = currentSlot; // will be set as new progress
     if (newProgress > 0 && newProgress % chSize === 0) {
       chapterBonus = chSize;
-      addDiamonds(applyDiamondMultiplier(chapterBonus));
+      addDiamonds(applyDiamondMultiplier(chapterBonus), 'chapter_bonus');
       incrementChaptersCompleted();
       _maybeShowSignInHint(); // first chapter completed
     }
@@ -805,7 +805,7 @@ function checkWin() {
     const levelTotal = getEffectiveLevelTotal(currentLevel);
     if (newProgress === levelTotal && newProgress % chSize !== 0) {
       chapterBonus = newProgress % chSize;
-      addDiamonds(applyDiamondMultiplier(chapterBonus));
+      addDiamonds(applyDiamondMultiplier(chapterBonus), 'chapter_bonus');
       incrementChaptersCompleted();
     }
   }

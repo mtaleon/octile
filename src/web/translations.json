@@ -739,7 +739,9 @@
     "shop_owned_all": "All worlds unlocked ✓",
     "shop_history": "💎 History",
     "shop_history_title": "Diamond history",
-    "shop_history_empty": "No records yet"
+    "shop_history_empty": "No records yet",
+    "quit_body_free": "You have not placed a piece yet. Quitting costs no energy.",
+    "quit_body_charged": "1 energy was charged. Re-entering this puzzle is free until you solve it."
   },
   "zh": {
     "lang_btn": "EN",
@@ -1478,6 +1480,8 @@
     "shop_owned_all": "全部世界已解鎖 ✓",
     "shop_history": "💎 紀錄",
     "shop_history_title": "鑽石紀錄",
-    "shop_history_empty": "還沒有紀錄"
+    "shop_history_empty": "還沒有紀錄",
+    "quit_body_free": "尚未放下任何一塊，退出不扣體力。",
+    "quit_body_charged": "已扣 1 體力。解完前重進這一關不再扣。"
   }
 }

@@ -3,7 +3,7 @@
 // Header buttons
 document.getElementById('menu-btn').addEventListener('click', () => {
   if (typeof gameStarted !== 'undefined' && gameStarted && !gameOver)
-    document.getElementById('quit-confirm-modal').classList.add('show');
+    showQuitConfirm();
   else returnToWelcome();
 });
 document.getElementById('pause-btn').addEventListener('click', pauseGame);
@@ -57,18 +57,18 @@ const THEMES = [
   { id: 'default', key: 'theme_classic', cost: 0 },
   { id: 'lego', key: 'theme_lego', cost: 0 },
   { id: 'wood', key: 'theme_wood', cost: 0 },
-  { id: 'stained-glass', key: 'theme_stained_glass', cost: 1500 },
-  { id: 'marble-gold', key: 'theme_marble_gold', cost: 2400 },
-  { id: 'quilt', key: 'theme_quilt', cost: 1500 },
-  { id: 'deep-sea', key: 'theme_deep_sea', cost: 3000 },
-  { id: 'space-galaxy', key: 'theme_space_galaxy', cost: 4500 },
-  { id: 'botanical', key: 'theme_botanical', cost: 1500 },
-  { id: 'cyberpunk', key: 'theme_cyberpunk', cost: 3000 },
-  { id: 'ancient-ink', key: 'theme_ancient_ink', cost: 2400 },
-  { id: 'ukiyo-e', key: 'theme_ukiyo_e', cost: 3000 },
-  { id: 'steampunk', key: 'theme_steampunk', cost: 4500 },
-  { id: 'frozen', key: 'theme_frozen', cost: 2400 },
-  { id: 'halloween', key: 'theme_halloween', cost: 2400 },
+  { id: 'stained-glass', key: 'theme_stained_glass', cost: 150 },
+  { id: 'marble-gold', key: 'theme_marble_gold', cost: 250 },
+  { id: 'quilt', key: 'theme_quilt', cost: 150 },
+  { id: 'deep-sea', key: 'theme_deep_sea', cost: 300 },
+  { id: 'space-galaxy', key: 'theme_space_galaxy', cost: 450 },
+  { id: 'botanical', key: 'theme_botanical', cost: 150 },
+  { id: 'cyberpunk', key: 'theme_cyberpunk', cost: 300 },
+  { id: 'ancient-ink', key: 'theme_ancient_ink', cost: 250 },
+  { id: 'ukiyo-e', key: 'theme_ukiyo_e', cost: 300 },
+  { id: 'steampunk', key: 'theme_steampunk', cost: 450 },
+  { id: 'frozen', key: 'theme_frozen', cost: 250 },
+  { id: 'halloween', key: 'theme_halloween', cost: 250 },
 ];
 function getThemeCost(th) { return _cfg('themeCosts.' + th.id, th.cost); }
 const THEME_SWATCHES = {
@@ -449,6 +449,16 @@ document.getElementById('multiplier-confirm-skip').addEventListener('click', () 
   addClaimableMultiplier(value);
 });
 
+function showQuitConfirm() {
+  var charged = false;
+  try {
+    var m = JSON.parse(localStorage.getItem('octile_energy_charged') || '{}');
+    charged = m[currentPuzzleNumber] !== undefined;
+  } catch (e) {}
+  document.getElementById('quit-confirm-body').textContent =
+    t(charged ? 'quit_body_charged' : 'quit_body_free');
+  document.getElementById('quit-confirm-modal').classList.add('show');
+}
 // Quit confirm modal
 document.getElementById('quit-cancel-btn').addEventListener('click', () => {
   document.getElementById('quit-confirm-modal').classList.remove('show');
@@ -532,7 +542,7 @@ function handleAndroidBack() {
   var menuBtn = document.getElementById('menu-btn');
   if (menuBtn && menuBtn.style.display !== 'none') {
     if (gameStarted && !gameOver) {
-      document.getElementById('quit-confirm-modal').classList.add('show');
+      showQuitConfirm();
       return true;
     }
     returnToWelcome();

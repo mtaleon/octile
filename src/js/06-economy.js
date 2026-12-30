@@ -240,6 +240,7 @@ function getDiamonds() {
 }
 
 function addDiamonds(amount, reason) {
+  if (!amount && !reason) return getDiamonds();
   const total = Math.max(0, getDiamonds() + amount);
   localStorage.setItem('octile_diamonds', total);
   try {
@@ -343,7 +344,7 @@ function showUnlockModal(level) {
   if (balance >= cost) links.push({
     text: t('unlock_diamonds').replace('{cost}', cost).replace('{balance}', balance),
     action: function() {
-      addDiamonds(-cost);
+      addDiamonds(-cost, 'unlock:' + level);
       localStorage.setItem('octile_unlock_' + level, '1');
       if (typeof renderWorldHub === 'function') renderWorldHub();
     }
@@ -457,7 +458,7 @@ function showDiamondPurchase(itemName, cost, onConfirm) {
   document.getElementById('dp-cancel').textContent = t('dp_cancel');
   confirmBtn.textContent = t('dp_confirm');
   confirmBtn.onclick = () => {
-    addDiamonds(-cost);
+    addDiamonds(-cost, 'spend');
     document.getElementById('diamond-purchase-modal').classList.remove('show');
     if (_dpOnConfirm) _dpOnConfirm();
     _dpOnConfirm = null;

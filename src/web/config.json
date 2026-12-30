@@ -90,18 +90,18 @@
     "publicKey": "V+u56E/O5lWtphSkMVCpqDCnXinFTzrfMwf6h4Ck/Vg="
   },
   "themeCosts": {
-    "stained-glass": 1500,
-    "marble-gold": 2400,
-    "quilt": 1500,
-    "deep-sea": 3000,
-    "space-galaxy": 4500,
-    "botanical": 1500,
-    "cyberpunk": 3000,
-    "ancient-ink": 2400,
-    "ukiyo-e": 3000,
-    "steampunk": 4500,
-    "frozen": 2400,
-    "halloween": 2400
+    "stained-glass": 150,
+    "marble-gold": 250,
+    "quilt": 150,
+    "deep-sea": 300,
+    "space-galaxy": 450,
+    "botanical": 150,
+    "cyberpunk": 300,
+    "ancient-ink": 250,
+    "ukiyo-e": 300,
+    "steampunk": 450,
+    "frozen": 250,
+    "halloween": 250
   },
   "grandfather": {
     "cutoff": null,
