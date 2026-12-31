@@ -65,3 +65,5 @@
 ## 排程
 - 2027-01-05：轉免費，iap-test 上 production，老玩家補鑽石
 - auth 首登合併：本機 vs 雲端取進度大者，禁止空雲端覆蓋本機
+- auth 程式已完成，僅 feature flag 未開；開 auth 後排行榜（league/rating）順勢開
+- TODO 最後批次：獎勵廣告（玩家自選換提示/體力），禁止插頁廣告；等免費後有量再評估
