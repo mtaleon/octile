@@ -350,18 +350,6 @@ function puzzleLevel(puzzleNumber) {
 }
 
 function openDeepLinkPuzzle(puzzleNumber) {
-  var level = puzzleLevel(puzzleNumber);
-  if (!level && _feature('world_lock')) {
-    document.addEventListener('fullpack-ready', function once() {
-      document.removeEventListener('fullpack-ready', once);
-      openDeepLinkPuzzle(puzzleNumber);
-    });
-    return;
-  }
-  if (level && _feature('world_lock') && !isWorldOwned(level)) {
-    showUnlockModal(level);
-    return;
-  }
   splashDismissed = true;
   var sp = document.getElementById('splash'); if (sp) sp.remove();
   startGame(puzzleNumber);
