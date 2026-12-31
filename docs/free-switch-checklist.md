@@ -38,3 +38,12 @@
 - 第三批（成就）：achievements, win_meta, elo_profile, rating_leaderboard
 - 第四批（社交，等 auth 穩定）：league, messages, diamond_multiplier
 - auth 目前關閉，league/messages 相依 auth，不要搶先開
+
+## 分批時程（每批間隔 2 週到 1 個月，依當時狀況調整）
+- 第 0 天：第一批，免費上架
+- +2~4 週：第二批（日常），發文主打每日任務/簽到
+- +4~8 週：第三批（成就），發文主打成就/段位/排行榜升級
+    - scoreboard 原本就開，win_meta 開後經驗值等欄位才出現
+- +8~12 週：第四批（社交），前提 auth 穩定
+- 文案注意：不講「世界鎖定方式」，講「新世界」；不提主題價格調整
+- 每批上線前：只測該批功能 + 鑽石收支有沒有被影響
