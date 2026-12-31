@@ -338,6 +338,35 @@ function isLevelUnlocked(level) {
   return prevTotal > 0 && getLevelProgress(prev) >= prevTotal;
 }
 
+function puzzleLevel(puzzleNumber) {
+  var r = (typeof _fullPackReader !== 'undefined') ? _fullPackReader : null;
+  if (!r || !r.hasOrdering || !r._levelOrdering) return null;
+  var baseIdx = r.decompose(puzzleNumber)[0];
+  var names = {1:'easy',2:'medium',3:'hard',4:'hell'};
+  for (var n = 1; n <= 4; n++) {
+    if (r._levelOrdering[n] && r._levelOrdering[n].indexOf(baseIdx) !== -1) return names[n];
+  }
+  return null;
+}
+
+function openDeepLinkPuzzle(puzzleNumber) {
+  var level = puzzleLevel(puzzleNumber);
+  if (!level && _feature('world_lock')) {
+    document.addEventListener('fullpack-ready', function once() {
+      document.removeEventListener('fullpack-ready', once);
+      openDeepLinkPuzzle(puzzleNumber);
+    });
+    return;
+  }
+  if (level && _feature('world_lock') && !isWorldOwned(level)) {
+    showUnlockModal(level);
+    return;
+  }
+  splashDismissed = true;
+  var sp = document.getElementById('splash'); if (sp) sp.remove();
+  startGame(puzzleNumber);
+}
+
 // --- 3-Tier Navigation ---
 let _navWorld = null;   // current world (level key) for tier 2/3
 let _navChapter = null; // current chapter index (0-based) for tier 3

@@ -8,7 +8,7 @@
 這次也順便把新主題跟新功能一起上架。
 
 連結放留言，歡迎來挑戰我卡住的那一關 👇
-（留言放：商店連結 + https://app.octile.eu.cc/?p=357 直接打 357）
+（留言放：商店連結 + https://app.octile.eu.cc/?p=357&a=1 直接打 357）
 
 ## 角度二：反沉迷（隔天或同日第二篇）
 我做遊戲，但我不想讓你沉迷。
@@ -41,7 +41,7 @@ A few things about the design:
 
 Google Play: [link]
 Web version, no install: [link]
-Stuck level, if you want to try it directly: https://app.octile.eu.cc/?p=357
+Stuck level, if you want to try it directly: https://app.octile.eu.cc/?p=357&a=1
 
 Would love to hear what you think, especially if you pass 357.
 

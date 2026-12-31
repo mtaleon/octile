@@ -838,7 +838,7 @@ public class MainActivity extends Activity {
         String puzzle = uri.getQueryParameter("p");
         if (puzzle != null && puzzle.matches("[0-9]+") && webView != null) {
             webView.post(() -> webView.evaluateJavascript(
-                "if(window.startGame){splashDismissed=true;var sp=document.getElementById('splash');if(sp)sp.remove();startGame(" + puzzle + ")}" +
+                "if(window.openDeepLinkPuzzle){openDeepLinkPuzzle(" + puzzle + ")}" +
                 "else{window._pendingPuzzle=" + puzzle + "}",
                 null
             ));
