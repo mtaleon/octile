@@ -14,7 +14,7 @@
     "achievements": false,
     "daily_checkin": false,
     "daily_challenge": true,
-    "daily_challenge_rewards": false,
+    "daily_challenge_rewards": true,
     "scoreboard": true,
     "league": false,
     "score_submission": true,
@@ -29,7 +29,7 @@
   "energy": {
     "max": 20,
     "restoreCost": 50,
-    "recoveryHours": 10
+    "recoveryHours": 3.33
   },
   "hints": {
     "maxPerDay": 1,
@@ -63,7 +63,7 @@
     "consecutiveAForTriple": 3
   },
   "checkin": {
-    "baseDiamonds": 3,
+    "baseDiamonds": 5,
     "comboCap": 7
   },
   "turnstileSiteKey": "0x4AAAAAACuir272GuoMUfnx",
@@ -76,7 +76,12 @@
     "returning": 3000,
     "new": 5000
   },
-  "storeLinks": [],
+  "storeLinks": [
+    {
+      "label": "about_rate",
+      "url": "https://play.google.com/store/apps/details?id=com.octile.app"
+    }
+  ],
   "showKeyboardShortcuts": "auto",
   "playerTiers": {
     "active": 10,

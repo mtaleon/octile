@@ -1133,12 +1133,20 @@ function winRandom() {
   startGame(getRandomPuzzleNumber());
 }
 
+function _nativeShare(text, url) {
+  if (window.OctileBridge && OctileBridge.shareText) {
+    OctileBridge.shareText(text, url || '');
+    return true;
+  }
+  return false;
+}
 function shareGame() {
   if (gameStarted) {
     const num = currentPuzzleNumber;
     const puzzleUrl = SITE_URL + '?p=' + num;
     const text = t('share_text');
-    if (navigator.share) {
+    if (_nativeShare(text, puzzleUrl)) {
+    } else if (navigator.share) {
       navigator.share({ text: text, url: puzzleUrl }).catch(() => {});
     } else {
       navigator.clipboard.writeText(text + ' ' + puzzleUrl).then(() => {
@@ -1159,7 +1167,8 @@ function shareWin() {
   const text = t('share_win_prefix') + puzzleLabel + t('share_win_mid') + time + t('share_win_suffix');
   const puzzleUrl = SITE_URL + '?p=' + num;
   captureBoardScreenshot(num).then(file => {
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (_nativeShare(text, puzzleUrl)) {
+    } else if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ text: text, url: puzzleUrl, files: [file] }).catch(() => {});
     } else if (navigator.share) {
       navigator.share({ text: text, url: puzzleUrl }).catch(() => {});
@@ -1251,7 +1260,8 @@ function captureBoardScreenshot(puzzleNum) {
 }
 
 function doShare(text) {
-  if (navigator.share) {
+  if (_nativeShare(text, SITE_URL)) {
+  } else if (navigator.share) {
     navigator.share({ text: text, url: SITE_URL }).catch(() => {});
   } else {
     navigator.clipboard.writeText(text + ' ' + SITE_URL).then(() => {

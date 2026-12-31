@@ -149,6 +149,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void shareText(String text, String url) {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_SEND);
+                intent.setType("text/plain");
+                intent.putExtra(Intent.EXTRA_TEXT,
+                    (url == null || url.isEmpty()) ? text : text + "\n" + url);
+                startActivity(Intent.createChooser(intent, null));
+            });
+        }
+
+        @JavascriptInterface
         public void billingConsume(String purchaseToken) {
             if (billingClient == null) return;
             ConsumeParams params = ConsumeParams.newBuilder()
