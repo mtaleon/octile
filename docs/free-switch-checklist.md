@@ -29,3 +29,12 @@
 - [ ] 用舊付費安裝更新驗證 grandfather 入帳
 - [ ] 盯後端 log：invalid receipt、購買失敗
 - [ ] 客訴補償走 promo code 發鑽石，不退款；feedback 表單加退款申訴類別
+
+## 功能分批上線（不要一次全開）
+- 第一批（免費當天）：diamonds, energy, hints, world_lock, paid_themes,
+  daily_challenge, daily_challenge_rewards, scoreboard, score_submission, blockUnsolved
+    - daily_challenge_rewards 必須開，否則鑽石只有花沒有賺
+- 第二批（日常）：daily_checkin, daily_tasks, today_goal
+- 第三批（成就）：achievements, win_meta, elo_profile, rating_leaderboard
+- 第四批（社交，等 auth 穩定）：league, messages, diamond_multiplier
+- auth 目前關閉，league/messages 相依 auth，不要搶先開
