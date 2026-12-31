@@ -891,11 +891,16 @@ _startHealthPoll();
   const params = new URLSearchParams(location.search);
   const p = parseInt(params.get('p'));
   if (p >= 1 && p <= TOTAL_PUZZLE_COUNT) {
-    // Skip splash immediately
+    history.replaceState(null, '', location.pathname);
+    if (params.get('a') && /Android/i.test(navigator.userAgent) && !window.OctileBridge) {
+      location.href = 'intent://app.octile.eu.cc/?p=' + p +
+        '#Intent;scheme=https;package=com.octile.app;S.browser_fallback_url=' +
+        encodeURIComponent('https://play.google.com/store/apps/details?id=com.octile.app') + ';end';
+      return;
+    }
     splashDismissed = true;
     const splash = document.getElementById('splash');
     if (splash) splash.remove();
-    // Start game directly
     startGame(p);
   }
 })();

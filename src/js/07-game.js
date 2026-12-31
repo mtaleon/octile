@@ -1138,7 +1138,7 @@ function winRandom() {
 function shareGame() {
   if (gameStarted) {
     const num = currentPuzzleNumber;
-    const puzzleUrl = SITE_URL + '?p=' + num;
+    const puzzleUrl = SITE_URL + '?p=' + num + '&a=1';
     const text = t('share_text');
     if (navigator.share) {
       navigator.share({ text: text, url: puzzleUrl }).catch(() => {});
@@ -1159,7 +1159,7 @@ function shareWin() {
     ? t('level_' + currentLevel) + ' #' + currentSlot
     : '#' + num;
   const text = t('share_win_prefix') + puzzleLabel + t('share_win_mid') + time + t('share_win_suffix');
-  const puzzleUrl = SITE_URL + '?p=' + num;
+  const puzzleUrl = SITE_URL + '?p=' + num + '&a=1';
   captureBoardScreenshot(num).then(file => {
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ text: text, url: puzzleUrl, files: [file] }).catch(() => {});
