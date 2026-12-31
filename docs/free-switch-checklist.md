@@ -67,3 +67,5 @@
 - auth 首登合併：本機 vs 雲端取進度大者，禁止空雲端覆蓋本機
 - auth 程式已完成，僅 feature flag 未開；開 auth 後排行榜（league/rating）順勢開
 - TODO 最後批次：獎勵廣告（玩家自選換提示/體力），禁止插頁廣告；等免費後有量再評估
+- batch 2 加開 auth（magic email link）；Google auth 已做但 key/token 被 Google 擋，解鎖後再開
+- auth 上線前測：信進不進垃圾桶、連結點開回不回 app、token 過期時間
