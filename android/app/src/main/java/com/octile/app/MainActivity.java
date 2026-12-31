@@ -835,6 +835,15 @@ public class MainActivity extends Activity {
             name = uri.getQueryParameter("auth_name");
         }
 
+        String puzzle = uri.getQueryParameter("p");
+        if (puzzle != null && puzzle.matches("[0-9]+") && webView != null) {
+            webView.post(() -> webView.evaluateJavascript(
+                "if(window.startGame){splashDismissed=true;var sp=document.getElementById('splash');if(sp)sp.remove();startGame(" + puzzle + ")}" +
+                "else{window._pendingPuzzle=" + puzzle + "}",
+                null
+            ));
+        }
+
         if (token != null && webView != null) {
             String safeName = (name != null ? name : "").replace("'", "\\'");
             final String t = token;

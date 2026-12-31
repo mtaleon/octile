@@ -30,7 +30,7 @@ jobs:
       - name: Prepare deploy directory
         run: |
           mkdir -p _deploy/public
-          cp -r dist/web/* _deploy/public/
+          cp -a dist/web/. _deploy/public/
           cp -r ota _deploy/public/ota 2>/dev/null || true
           # GitLab Pages needs this CI config to deploy the public/ folder
           printf 'pages:\n  stage: deploy\n  script:\n    - echo "Deploying"\n  artifacts:\n    paths:\n      - public\n' > _deploy/.gitlab-ci.yml

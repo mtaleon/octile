@@ -906,7 +906,7 @@ _startHealthPoll();
 // URL parameter: ?p=N skips splash/welcome, starts puzzle N directly
 (function handleUrlParam() {
   const params = new URLSearchParams(location.search);
-  const p = parseInt(params.get('p'));
+  const p = parseInt(params.get('p')) || window._pendingPuzzle;
   if (p >= 1 && p <= TOTAL_PUZZLE_COUNT) {
     // Skip splash immediately
     splashDismissed = true;
