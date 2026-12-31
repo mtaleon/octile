@@ -56,3 +56,8 @@
     - profile 關閉時是簡版（頭像+世界進度），開啟是完整版，兩種都要看過
 - scoreboard 已開但經驗值欄位等 win_meta，第三批開後欄位變化要檢查
 - daily_challenge 開、rewards 關時文案是 steam 版字串，開 rewards 後換字串要檢查
+- energy.restoreCost 是死設定（沒人用），清掉避免誤會賣體力
+- 體力恢復 30 分鐘/點（20 點 10 小時全滿），註解 1 per 2h 已過時
+- checkin 3 鑽太小，第二批開啟前調高，否則亮點弱
+- storeLinks 為空，web 版補商店連結（推廣導流）
+- hints 每天免費 1 次、之後 30 鑽，確認是想要的節奏
