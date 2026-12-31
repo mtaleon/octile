@@ -47,3 +47,12 @@
 - +8~12 週：第四批（社交），前提 auth 穩定
 - 文案注意：不講「世界鎖定方式」，講「新世界」；不提主題價格調整
 - 每批上線前：只測該批功能 + 鑽石收支有沒有被影響
+
+## 重點檢查（功能相依/衝突）
+- ELO 後端一直在累積但前端隱藏（elo_profile / rating_leaderboard 關閉中）
+    - 第三批開啟前先查現有玩家 ELO 分布，確認不是全 0 或異常高
+    - rating 分頁門檻 elo>=2000，確認有人達得到，否則開了也看不到
+    - 雷達圖在 10-profile.js，跟 elo_profile 一起開
+    - profile 關閉時是簡版（頭像+世界進度），開啟是完整版，兩種都要看過
+- scoreboard 已開但經驗值欄位等 win_meta，第三批開後欄位變化要檢查
+- daily_challenge 開、rewards 關時文案是 steam 版字串，開 rewards 後換字串要檢查
