@@ -39,3 +39,4 @@ screenshots-compare/
 .playwright-mcp/
 .deploy
 octile.db*
+.env*
