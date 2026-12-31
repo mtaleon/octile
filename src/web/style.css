@@ -1543,7 +1543,9 @@ body.win-view-mode #controls,
 body.win-view-mode #undo-btn,
 body.win-view-mode #menu-btn,
 body.win-view-mode #restart-btn,
-body.win-view-mode #settings-modal {
+body.win-view-mode #settings-modal,
+body.win-view-mode #level-prev,
+body.win-view-mode #level-next {
   display: none !important;
 }
 #win-back-btn:hover { background: #f39c12; }

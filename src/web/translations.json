@@ -83,7 +83,7 @@
       "Progress: {n} / {total} ({pct}%)"
     ],
     "win_share": "Share Result ↗",
-    "win_view_board": "View Board",
+    "win_view_board": "Finished",
     "win_back": "Back to Results",
     "win_prev": "← Previous",
     "win_next": "Next Puzzle →",
@@ -824,7 +824,7 @@
       "進度：{n} / {total} ({pct}%)"
     ],
     "win_share": "分享成績 ↗",
-    "win_view_board": "看看棋盤",
+    "win_view_board": "完成圖",
     "win_back": "返回結果",
     "win_prev": "← 上一題",
     "win_next": "下一題 →",
