@@ -3,8 +3,8 @@ let WORKER_URL = 'https://api.octile.eu.cc';
 let SCORE_API_URL = WORKER_URL + '/score';
 PUZZLE_API = WORKER_URL + '/puzzle/';
 var SITE_URL = 'https://app.octile.eu.cc/';
-const APP_VERSION_CODE = 35;
-const APP_VERSION_NAME = '2.0.10';
+const APP_VERSION_CODE = 36;
+const APP_VERSION_NAME = '2.0.11';
 function _deviceInfo() {
   try { return JSON.parse(OctileBridge.getDeviceInfo()); } catch(e) { return {}; }
 }
