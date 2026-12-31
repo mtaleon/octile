@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String getDeviceInfo() {
-            String sha1 = "unknown";
+            String sha1 = "unknown", sha256 = "unknown";
             try {
                 android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(
                     getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
@@ -179,8 +179,12 @@ public class MainActivity extends Activity {
                 StringBuilder sb = new StringBuilder();
                 for (byte b : hash) sb.append(String.format("%02X:", b));
                 sha1 = sb.substring(0, sb.length() - 1);
+                byte[] hash256 = java.security.MessageDigest.getInstance("SHA-256").digest(cert);
+                StringBuilder sb2 = new StringBuilder();
+                for (byte b : hash256) sb2.append(String.format("%02X:", b));
+                sha256 = sb2.substring(0, sb2.length() - 1);
             } catch (Exception e) { /* ignore */ }
-            return "{\"package\":\"" + getPackageName() + "\",\"sha1\":\"" + sha1 +
+            return "{\"package\":\"" + getPackageName() + "\",\"sha1\":\"" + sha1 + "\",\"sha256\":\"" + sha256 +
                    "\",\"versionCode\":" + bundledVersionCode + ",\"versionName\":\"" + bundledVersionName + "\"" +
                    ",\"webClientId\":\"" + getString(R.string.default_web_client_id).trim() + "\"}";
         }

@@ -18,6 +18,7 @@ function showVersionModal() {
   var lines = ['Play ' + (d.versionCode || '—'), 'OTA ' + ota];
   if (d.package) lines.push(d.package);
   if (d.sha1) lines.push('SHA1 ' + d.sha1.replace(/(.{14})/g, '$1 '));
+  if (d.sha256) lines.push('SHA256 ' + d.sha256.replace(/(.{14})/g, '$1 '));
   showRewardModal({ title: _versionLine(), reason: lines.join(' · '), hideRewards: true,
     primary: { text: t('reward_continue') } });
 }
