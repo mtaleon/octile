@@ -30,3 +30,6 @@
 4. ✅ DC puzzle number mismatch fixed (backend API authoritative)
 5. ✅ Multiplier events no longer trigger in pure mode
 6. ✅ All notifications disabled in D1/pure/demo mode (no meta-game interruptions)
+
+- [ ] 中國新年風 theme（紅金、燈籠、祥雲），農曆年前上架應景
+- [ ] frozen 等淺色 theme：提示黃字對比不足、塊色太接近
