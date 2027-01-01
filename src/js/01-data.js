@@ -557,7 +557,7 @@ function renderWorldHub() {
     }
   }
   if (!localStorage.getItem("octile_onboarded")) {
-    resumeBtn.innerHTML = '\u25B6 繼續新手村';
+    resumeBtn.innerHTML = '\u25B6 ' + t('village_resume');
     resumeBtn.style.display = '';
     resumeBtn.onclick = () => startVillage();
   } else if (resumeLevel) {
@@ -858,7 +858,7 @@ function updateLevelNav() {
     document.getElementById('action-bar').style.display = '';
     nav.style.display = '';
     document.getElementById('level-label').textContent =
-      '🌱 新手村 ' + _villageLevel + ' / 5';
+      '🌱 ' + t('village_title') + ' ' + _villageLevel + ' / 5';
     document.getElementById('level-prev').style.display = 'none';
     document.getElementById('level-next').style.display = 'none';
     return;

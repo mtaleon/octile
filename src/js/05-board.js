@@ -131,7 +131,7 @@ function applyVillage() {
       p.currentShape = _rotate90(p.currentShape);
     }
   });
-  showSimpleToast('🌱', '新手村 ' + _villageLevel + ' / 5：' + lv.text, 7000);
+  showSimpleToast('🌱', t('village_title') + ' ' + _villageLevel + ' / 5: ' + (t('village_texts')[_villageLevel-1] || lv.text), 7000);
   updateLevelNav();
 }
 

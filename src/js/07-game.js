@@ -720,7 +720,7 @@ function checkWin() {
       // Graduated
       localStorage.setItem('octile_onboarded', '1');
       _villageLevel = 0;
-      showSimpleToast('🎓', '出村了！', 2500);
+      showSimpleToast('🎓', t('village_done'), 2500);
       setTimeout(() => startLevel('easy'), 1600);
     }
     return;

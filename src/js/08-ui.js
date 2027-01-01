@@ -527,6 +527,9 @@ function applyLanguage() {
   // Level card names are updated in updateWelcomeLevels()
   const wpDivider = document.querySelector('#welcome-panel .wp-divider');
   if (wpDivider) wpDivider.textContent = t('wp_or');
+  var _vt=document.querySelector('#wp-village .dc-title'); if(_vt)_vt.textContent=t('village_title');
+  var _vs=document.querySelector('#wp-village .daily-level'); if(_vs)_vs.textContent=t('village_sub');
+  var _vb=document.querySelector('#wp-village .daily-play-btn'); if(_vb)_vb.textContent=t('village_start');
   updateWelcomeLevels();
   renderDailyChallengeCard();
   updateLevelNav();
