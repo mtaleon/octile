@@ -906,6 +906,20 @@ _startHealthPoll();
 // URL parameter: ?p=N skips splash/welcome, starts puzzle N directly
 (function handleUrlParam() {
   const params = new URLSearchParams(location.search);
+  const v = parseInt(params.get('v'));
+  if (v >= 1 && v <= 5) {
+    history.replaceState(null, '', location.pathname);
+    if (params.get('a') && /Android/i.test(navigator.userAgent) && !window.OctileBridge) {
+      location.href = 'intent://app.octile.eu.cc/?v=' + v +
+        '#Intent;scheme=https;package=com.octile.app;S.browser_fallback_url=' +
+        encodeURIComponent('https://play.google.com/store/apps/details?id=com.octile.app') + ';end';
+      return;
+    }
+    splashDismissed = true;
+    var sp = document.getElementById('splash'); if (sp) sp.remove();
+    startVillage(v);
+    return;
+  }
   const p = parseInt(params.get('p')) || window._pendingPuzzle;
   if (p >= 1 && p <= TOTAL_PUZZLE_COUNT) {
     if (params.get('p')) history.replaceState(null, '', location.pathname);
