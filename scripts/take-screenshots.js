@@ -10,7 +10,7 @@ const puppeteer = require('puppeteer');
 const path = require('path');
 const fs = require('fs');
 
-const BASE_URL = process.env.SCREENSHOT_URL || 'https://octileapp.gitlab.io';
+const BASE_URL = process.env.SCREENSHOT_URL || 'https://app.octile.eu.cc';
 const WIDTH = 540; // 1280;
 const HEIGHT = 720; // 800;
 const SCALE = 2;

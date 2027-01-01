@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private static final String TAG = "Octile";
     private static final String PREFS_NAME = "octile_data";
-    private static final String SITE_URL = "https://mtaleon.github.io/octile/";
+    private static final String SITE_URL = "https://app.octile.eu.cc/";
     private int bundledVersionCode;
     private String bundledVersionName = "";
 
@@ -832,7 +832,7 @@ public class MainActivity extends Activity {
             token = uri.getQueryParameter("token");
             name = uri.getQueryParameter("name");
         }
-        // App Links: https://mtaleon.github.io/octile/?auth_token=xxx
+        // App Links: https://app.octile.eu.cc/?auth_token=xxx
         else if ("https".equals(uri.getScheme()) && uri.getHost() != null
                  && uri.getPath() != null && uri.getPath().startsWith("/octile")) {
             token = uri.getQueryParameter("auth_token");
