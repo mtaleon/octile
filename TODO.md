@@ -33,3 +33,4 @@
 
 - [ ] 中國新年風 theme（紅金、燈籠、祥雲），農曆年前上架應景
 - [ ] frozen 等淺色 theme：提示黃字對比不足、塊色太接近
+- [ ] 上 rewarded ads 時：拿掉 feature graphic 的 No Ads Ever、Contains ads 改 Yes、Data safety 補廣告 ID
