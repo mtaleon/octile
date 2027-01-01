@@ -40,3 +40,5 @@ screenshots-compare/
 .deploy
 octile.db*
 .env*
+store/shots/
+store/final/
