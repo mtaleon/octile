@@ -18,7 +18,6 @@ on:
 jobs:
   build:
     runs-on: macos-15
-    environment: github-pages
 
     steps:
       - name: Checkout repository
