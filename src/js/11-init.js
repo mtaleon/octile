@@ -450,6 +450,12 @@ document.getElementById('multiplier-confirm-skip').addEventListener('click', () 
 });
 
 function showQuitConfirm() {
+  // Beginner village: no energy, no stakes, never block the exit
+  if (typeof _villageLevel !== 'undefined' && _villageLevel) {
+    clearConfetti();
+    returnToWelcome();
+    return;
+  }
   var charged = false;
   try {
     var m = JSON.parse(localStorage.getItem('octile_energy_charged') || '{}');
